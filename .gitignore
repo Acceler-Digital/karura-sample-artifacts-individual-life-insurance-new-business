@@ -29,7 +29,6 @@ dist/
 !.claude/hooks/
 !.claude/hooks/**
 !.claude/settings.json
-!.claude/security-denylist.txt
 .bob/
 .claude/worktrees/
 
