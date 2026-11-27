@@ -9,7 +9,7 @@
 #
 # 使い方:
 #   scripts/security-scan.sh                 … HEAD との差分(未コミットの変更)+ 未追跡ファイルを検査
-#   scripts/security-scan.sh --staged        … ステージ済みファイルを検査(pre-commit 用)
+#   scripts/security-scan.sh --staged        … ステージ済みファイルを検査
 #   scripts/security-scan.sh <file> [file..] … 指定ファイルを検査
 #
 # 終了コード:
@@ -46,10 +46,8 @@ is_excluded() {
     .claude/skills/*/template.md) return 0 ;;            # プレースホルダを含むのが正常
     .claude/security-denylist.txt) return 0 ;;           # デナイリスト本体
     scripts/security-scan.sh|scripts/security-scan-hook.sh) return 0 ;;
-    .githooks/*) return 0 ;;
     *.drawio.svg) return 0 ;;                            # ユーザーが手動管理(base64 で誤検知も多い)
     package-lock.json|pnpm-lock.yaml|yarn.lock) return 0 ;;
-    SECURITY.md) return 0 ;;                             # 本仕組みの説明(パターン例を含む)
     *) return 1 ;;
   esac
 }
