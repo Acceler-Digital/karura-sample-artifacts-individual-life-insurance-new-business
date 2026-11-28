@@ -3,7 +3,7 @@
 
 直し方が一意に決まる規約は自動で修正し、判断を要する規約は検出して差し戻す。
 
-  §7: 和欧間スペース      → 自動修正(リポジトリ内のテキストファイル全般)
+  §7: 和欧間スペース      → 自動修正(Markdown)
   §2: HTMLコメント破壊    → 検出のみ(Markdown)
   強調記法の不成立        → 検出のみ(Markdown)
   §1: プレースホルダ残存  → 検出のみ(docs/配下のMarkdown)
@@ -20,7 +20,9 @@ import re
 import sys
 import unicodedata
 
-JP = r'ぁ-んァ-ヶ一-龥々〆'
+JP = r'ぁ-んァ-ヶー一-龥々〆'
+JP_CHAR = re.compile(r'[' + JP + r']')
+ALNUM = re.compile(r'[0-9A-Za-z]')
 MAX_REPORT = 8
 
 # 自動修正の対象となる空白(キャプチャ1が削除対象)
@@ -39,8 +41,9 @@ SPACE_PATTERNS = [
 #
 # そのため、和欧間の半角スペースを詰める際、内側が記号になっている`**`については、
 # 外側の空白を残す。消すと太字が効かなくなったり、開始と終了の対応がずれて別の範囲が太字になったりする。
-BOLD_CLOSE = re.compile(r'\*\*( +)(?=[' + JP + r'])')   # `**`の後ろの空白(閉じ側)
-BOLD_OPEN = re.compile(r'( +)\*\*(?=\S)')              # `**`の前の空白(開き側)
+# また、英単語どうしの間の空白(`use **strict** mode`)は和欧間ではないため残す。
+BOLD_CLOSE = re.compile(r'\*\*( +)(?=\S)')   # `**`の後ろの空白(閉じ側)
+BOLD_OPEN = re.compile(r'( +)\*\*(?=\S)')    # `**`の前の空白(開き側)
 
 ASCII_PUNCT = set('!"#$%&\'()*+,-./:;<=>?@[\\]^_`{|}~')
 
@@ -69,38 +72,59 @@ def is_punct(ch):
     return unicodedata.category(ch)[0] in 'PS'
 
 
+def is_jp(ch):
+    return bool(ch) and JP_CHAR.match(ch) is not None
+
+
+def is_alnum(ch):
+    return bool(ch) and ALNUM.match(ch) is not None
+
+
+def removable_pair(a, b):
+    """空白を挟む2文字が、空白を詰めてよい組か。片方が和文で、もう片方が和文か英数字の場合に限る。
+
+    記号を含む組(太字が効かなくなる)と、英数字どうしの組(英単語の区切り)は詰めない。
+    """
+    return (is_jp(a) and (is_jp(b) or is_alnum(b))) or (is_alnum(a) and is_jp(b))
+
+
 def bold_space_spans(sh):
     """強調記法に隣接する削除可能な空白の範囲を返す。"""
     spans = []
-    for m in BOLD_CLOSE.finditer(sh):
-        before = base_before(sh, m.start())
-        if not is_punct(before):
+    for m in BOLD_CLOSE.finditer(sh):   # 内側=`**`の直前、外側=空白の直後
+        inner = base_before(sh, m.start())
+        outer = sh[m.end():m.end() + 1]
+        if removable_pair(inner, outer):
             spans.append(m.span(1))
-    for m in BOLD_OPEN.finditer(sh):
-        head = m.start()
-        if head == 0 or is_punct(base_before(sh, head)):
-            continue
-        after = sh[m.end():m.end() + 1]
-        if not is_punct(after):
+    for m in BOLD_OPEN.finditer(sh):    # 外側=空白の直前、内側=`**`の直後
+        outer = base_before(sh, m.start())
+        inner = sh[m.end():m.end() + 1]
+        if removable_pair(outer, inner):
             spans.append(m.span(1))
     return spans
 
 CODE_SPAN = re.compile(r'``.*?``|`[^`]*`')
+URL = re.compile(r'(?:https?://|www\.)[^\s<>]*')
 PAT_ROW = re.compile(r'^\|\s*([A-Za-z0-9_-]+)\s*\|')
 PAT_ID_NOHYPHEN = re.compile(r'^[A-Z]{2,}[0-9]+$')
 PAT_ID_LOWER = re.compile(r'^[a-z][a-z0-9]*(-[a-z0-9]+)+$')
 
 
 def shadow(line):
-    """インラインコードの中身だけ中立文字に置いた同じ長さの文字列を返す。
+    """インラインコードの中身とURLを中立文字に置いた同じ長さの文字列を返す。
 
-    前後のバッククォートは残すため、和文とコードの境界は判定できる。
+    インラインコードは前後のバッククォートを残すため、和文とコードの境界は判定できる。
+    URLは全体を置き換え、前後の空白を残す。空白を詰めるとURLが自動リンクにならないか、後ろの和文までURLに含まれるため。
     """
     buf = list(line)
     for m in CODE_SPAN.finditer(line):
         s, e = m.span()
         n = 2 if line[s:s + 2] == '``' else 1
         for i in range(s + n, e - n):
+            buf[i] = '\x01'
+    # インラインコードの中のURLは置き換え済みのため、置き換え後の文字列から探す
+    for m in URL.finditer(''.join(buf)):
+        for i in range(*m.span()):
             buf[i] = '\x01'
     return ''.join(buf)
 
@@ -256,24 +280,21 @@ def render(title, ref, hits):
     return '\n'.join(body)
 
 
-# 和欧間スペースの自動修正対象とする拡張子・ファイル名
-TEXT_EXT = {'.md', '.txt', '.py', '.js', '.mjs', '.cjs', '.ts', '.tsx', '.jsx',
-            '.json', '.jsonc', '.yaml', '.yml', '.toml', '.ini', '.cfg',
-            '.sh', '.bash', '.zsh', '.html', '.css', '.scss', '.sql'}
-TEXT_NAME = {'.gitignore', '.gitattributes', '.editorconfig', 'Makefile', 'Dockerfile'}
 SKIP_DIR = ('.git/', 'node_modules/', 'build/', 'dist/', '.docusaurus/',
             '__pycache__/', '.pnpm-store/')
 
 
 def in_scope(rel):
-    """リポジトリ内のテキストファイルか。Markdownに限らない。"""
+    """リポジトリ内のMarkdownファイルか。
+
+    コードや設定ファイルは対象にしない。シェルの引数のように、和文と英数字の間の空白が区切りとして意味を持つことがあるため。
+    """
     if rel.startswith('..') or os.path.isabs(rel):
         return False
     norm = rel.replace(os.sep, '/')
     if any(part in norm for part in SKIP_DIR):
         return False
-    base = os.path.basename(norm)
-    return os.path.splitext(base)[1] in TEXT_EXT or base in TEXT_NAME
+    return norm.endswith('.md')
 
 
 def repo_root():
@@ -286,9 +307,6 @@ def process(path, rel):
     fixed, changes = fix_text(src)
     if changes:
         io.open(path, 'w', encoding='utf-8').write(fixed)
-
-    if not rel.endswith('.md'):
-        return changes, []
 
     lines = fixed.split('\n')
     reports = []
