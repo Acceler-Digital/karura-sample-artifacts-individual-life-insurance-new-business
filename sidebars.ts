@@ -547,12 +547,12 @@ const sidebars: SidebarsConfig = {
                 {
                   type: "doc",
                   id: "D2.system-requirements/c4-level1-sequences/KYC_本人確認（KYC）/UC-48_KYCの外部不達・タイムアウト時に再依頼・縮退運用で業務継続する",
-                  label: "UC-48: KYC の外部不達・タイムアウト時に再依頼・縮退運用で業務継続する",
+                  label: "UC-48: KYCの外部不達・タイムアウト時に再依頼・縮退運用で業務継続する",
                 },
                 {
                   type: "doc",
                   id: "D2.system-requirements/c4-level1-sequences/KYC_本人確認（KYC）/UC-49_KYCの「要目視」「保留」案件を目視判定する",
-                  label: "UC-49: KYC の「要目視」「保留」案件を目視判定する",
+                  label: "UC-49: KYCの「要目視」「保留」案件を目視判定する",
                 },
                 {
                   type: "doc",
@@ -640,7 +640,7 @@ const sidebars: SidebarsConfig = {
                 {
                   type: "doc",
                   id: "D2.system-requirements/c4-level1-sequences/AUDIT_統制・証跡管理/UC-63_証跡を10年保持し参照可能性を維持する",
-                  label: "UC-63: 証跡を 10 年保持し参照可能性を維持する",
+                  label: "UC-63: 証跡を10年保持し参照可能性を維持する",
                 },
                 {
                   type: "doc",
