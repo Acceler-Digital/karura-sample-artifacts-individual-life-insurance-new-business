@@ -36,6 +36,9 @@ pnpm build
 # ビルド後のプレビュー
 pnpm serve
 
+# ビルド結果にNUL文字が混ざっていないかの検査(デプロイ時にも実行)
+pnpm check:build
+
 # オフライン閲覧用ビルド（hash router・検索インデックス同梱）
 pnpm build:offline
 ```

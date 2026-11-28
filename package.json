@@ -13,6 +13,7 @@
     "clear": "docusaurus clear",
     "check:markers": "bash scripts/check-markers.sh",
     "check:markdown": "python3 .claude/hooks/lint-text-style.py --check",
+    "check:build": "python3 scripts/check-build-output.py",
     "sync:claude-config": "python3 scripts/sync_claude_config.py",
     "test": "bash scripts/test-offline-search.sh"
   },
@@ -22,8 +23,8 @@
     "@docusaurus/preset-classic": "^3.7.0",
     "@docusaurus/theme-mermaid": "^3.9.2",
     "@easyops-cn/docusaurus-search-local": "^0.55.1",
-    "react": "^18.3.1",
-    "react-dom": "^18.3.1"
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
   },
   "devDependencies": {
     "@docusaurus/module-type-aliases": "^3.7.0",
