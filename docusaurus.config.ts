@@ -1,8 +1,6 @@
 import type { Config } from "@docusaurus/types";
 import type * as Preset from "@docusaurus/preset-classic";
 
-const isOffline = process.env.OFFLINE === "true";
-
 const config: Config = {
   title: "[SAMPLE]新契約システム成果物Wiki",
   tagline: "プロジェクト成果物テンプレート",
@@ -15,9 +13,6 @@ const config: Config = {
   // リンク切れ・アンカー切れはビルドを失敗させ、壊れたままデプロイされないようにする
   onBrokenLinks: "throw",
   onBrokenAnchors: "throw",
-  future: {
-    experimental_router: isOffline ? "hash" : "browser",
-  },
   i18n: {
     defaultLocale: "ja",
     locales: ["ja"],

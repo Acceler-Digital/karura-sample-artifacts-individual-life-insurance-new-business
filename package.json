@@ -7,15 +7,13 @@
     "docusaurus": "docusaurus",
     "start": "docusaurus start",
     "build": "docusaurus build",
-    "build:offline": "bash scripts/build-offline.sh",
     "serve": "docusaurus serve",
     "deploy:s3": "bash scripts/deploy-s3.sh",
     "clear": "docusaurus clear",
     "check:markers": "bash scripts/check-markers.sh",
     "check:markdown": "python3 .claude/hooks/lint-text-style.py --check",
     "check:build": "python3 scripts/check-build-output.py",
-    "sync:claude-config": "python3 scripts/sync_claude_config.py",
-    "test": "bash scripts/test-offline-search.sh"
+    "sync:claude-config": "python3 scripts/sync_claude_config.py"
   },
   "dependencies": {
     "@docusaurus/core": "^3.7.0",
