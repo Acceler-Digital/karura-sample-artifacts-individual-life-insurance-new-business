@@ -1,4 +1,4 @@
-# KARURA 成果物サンプル - 生命保険 新契約システム
+# KARURA成果物サンプル - 生命保険 新契約システム
 ## はじめに
 エンタープライズ向けAI駆動開発統合ソリューション「[KARURA](https://github.com/Acceler-Digital/karura)」（以下、KARURA）を使って実プロジェクトを進めた場合に、どのような成果物体系が生まれるのかを具体的に示すサンプルリポジトリです。
 
@@ -6,12 +6,12 @@
 
 ## 何が置いてあるか
 
-成果物本体は [docs/](docs/) 配下、Claude による生成・更新を支援するスキル定義(章構成・書き方ヒントを埋め込んだテンプレート同梱)は [.claude/skills/](.claude/skills/) 配下に、それぞれフェーズ区分で収録しています。
+成果物本体は [docs/](docs/) 配下、Claudeによる生成・更新を支援するスキル定義(章構成・書き方ヒントを埋め込んだテンプレート同梱)は [.claude/skills/](.claude/skills/) 配下に、それぞれフェーズ区分で収録しています。
 
 | フェーズ | 成果物本体 | スキル(テンプレート同梱) |
 |---|---|---|
-| **D0** プロジェクト管理 | [docs/D0.project-management/](docs/D0.project-management/) | — |
-| **D1** ビジネス要求 | [docs/D1.business-requirements/](docs/D1.business-requirements/) | [.claude/skills/](.claude/skills/)(各 `d1-*/SKILL.md` + `template.md`) |
+| **D0**プロジェクト管理 | [docs/D0.project-management/](docs/D0.project-management/) | — |
+| **D1**ビジネス要求 | [docs/D1.business-requirements/](docs/D1.business-requirements/) | [.claude/skills/](.claude/skills/)(各`d1-*/SKILL.md` + `template.md`) |
 
 フェーズ間の依存関係や成果物の生成順については [docs/D0.project-management/artifact-flow.md](docs/D0.project-management/artifact-flow.md) を参照してください。
 
@@ -42,47 +42,56 @@ pnpm build:offline
 
 #### 前提条件
 
-- Node.js 18 以上
-- pnpm 9 以上
+既知の脆弱性が修正済みのバージョンに固定しています。
+
+| 言語・ツール | バージョン | 指定箇所 |
+|---|---|---|
+| Node.js | 26.13.1(LTS) | [.nvmrc](.nvmrc)・`package.json`の`engines` |
+| pnpm | 10.34.9 | `package.json`の`packageManager` |
+| Python | 3.15.2 | [.python-version](.python-version) |
+
+`nvm use`で[.nvmrc](.nvmrc)のNode.jsに切り替わります。pnpmは`packageManager`の版に自動で切り替わります。`engines`を満たさないNode.jsでは`pnpm install`が失敗します([.npmrc](.npmrc)の`engine-strict`)。
+
+Pythonは表記規約フック([.claude/hooks/](.claude/hooks/))と[scripts/](scripts/)配下のスクリプトで使います。pyenvなどの[.python-version](.python-version)を読むツールで、指定のバージョンに切り替わります。
 
 ### 成果物の整備状況を確認する
 
-[docs/](docs/) 配下に残っている未確定マーカー（プレースホルダ `{{xxx}}` と要確認マーカー `要確認`）の件数・該当ファイルを表示します。レビュー時の気付き支援用で、CI で fail させる目的ではありません（スクリプトは常に exit 0）。
+[docs/](docs/) 配下に残っている未確定マーカー（プレースホルダ`{{xxx}}`と要確認マーカー `要確認`）の件数・該当ファイルを表示します。レビュー時の気付き支援用で、CIでfailさせる目的ではありません（スクリプトは常にexit 0）。
 
 ```bash
 pnpm check:markers
 ```
 
-実体は [scripts/check-markers.sh](scripts/check-markers.sh) です。マーカー記法そのものについては [CLAUDE.md](CLAUDE.md) §1〜§3 を参照してください。
+実体は [scripts/check-markers.sh](scripts/check-markers.sh) です。マーカー記法そのものについては [CLAUDE.md](CLAUDE.md) §1〜§3を参照してください。
 
-## Claude で成果物を生成・更新する
+## Claudeで成果物を生成・更新する
 
-本リポジトリは Claude（Claude Code 等）を介した成果物の生成・更新を前提に整備されています。
+本リポジトリはClaude（Claude Code等）を介した成果物の生成・更新を前提に整備されています。
 
-- **プロジェクト共通の慣習**: [CLAUDE.md](CLAUDE.md) にプレースホルダ書式（`{{xxx}}`）・要確認マーカー運用・ファイル配置規約・サイドバー登録ルール・参照元の境界（D0 は明示指示なしには参照しない 等）が集約されており、Claude が自動で参照します
-- **成果物固有の慣習**: 各成果物のスキルが [.claude/skills/](.claude/skills/) に配置されており、Claude Code から `/d1-business-requirement-document` のようにスラッシュコマンドで呼び出すと、章構成・上下流の伝搬関係を踏まえた生成・更新ができます
-- **テンプレート**: 各スキルディレクトリ `.claude/skills/<skill-name>/template.md` に、章構成と書き方ヒント（HINTコメント）を埋め込んだ雛形を同梱しています。本リポジトリは Claude を中核に据える前提のため、テンプレートはスキルが読み込む内部リソースとして扱い、スキル+テンプレートを1単位で他プロジェクトへ流用できる構成にしています
+- **プロジェクト共通の慣習**: [CLAUDE.md](CLAUDE.md) にプレースホルダ書式（`{{xxx}}`）・要確認マーカー運用・ファイル配置規約・サイドバー登録ルール・参照元の境界（D0は明示指示なしには参照しない 等）が集約されており、Claudeが自動で参照します
+- **成果物固有の慣習**: 各成果物のスキルが [.claude/skills/](.claude/skills/) に配置されており、Claude Codeから`/d1-business-requirement-document`のようにスラッシュコマンドで呼び出すと、章構成・上下流の伝搬関係を踏まえた生成・更新ができます
+- **テンプレート**: 各スキルディレクトリ`.claude/skills/<skill-name>/template.md`に、章構成と書き方ヒント（HINTコメント）を埋め込んだ雛形を同梱しています。本リポジトリはClaudeを中核に据える前提のため、テンプレートはスキルが読み込む内部リソースとして扱い、スキル+テンプレートを1単位で他プロジェクトへ流用できる構成にしています
 
-## 画面・デザイン成果物の前提（Figma 併走）
+## 画面・デザイン成果物の前提（Figma併走）
 
-本リポジトリでは、**画面に関わる成果物は Figma を併走させることを前提**としています。Markdown 側は「画面体験の方向性・原則・代表シーンの言葉」を、Figma 側は「ムードボード・代表シーン・全画面ワイヤーの絵」を、それぞれフェーズ別に持つ役割分担です。
+本リポジトリでは、**画面に関わる成果物はFigmaを併走させることを前提**としています。Markdown側は「画面体験の方向性・原則・代表シーンの言葉」を、Figma側は「ムードボード・代表シーン・全画面ワイヤーの絵」を、それぞれフェーズ別に持つ役割分担です。
 
-| 成果物 | Markdown 側の責務 | Figma 側の責務 |
+| 成果物 | Markdown側の責務 | Figma側の責務 |
 |---|---|---|
 | [画面コンセプト集（D1）](docs/D1.business-requirements/screen-concepts.md) | 画面体験のコンセプト宣言・体験原則（3-5）・代表シーン（2-3、最大5）の正本 | ムードボード/スタイルタイル + 代表シーン用ラフ（数枚） |
 | 画面要件群（D2、未整備） | 全画面の画面要件項目（表示項目・状態・遷移・バリデーション）の正本 | 全画面のワイヤーフレーム（中忠実度） |
-| デザインカンプ・デザインシステム（D3 以降、未整備） | — | ハイファイ・コンポーネント・トークン |
+| デザインカンプ・デザインシステム（D3以降、未整備） | — | ハイファイ・コンポーネント・トークン |
 
-D1 段階は **ビジネスサイドが議論・合意できるサイズ**（数枚の代表シーン + 体験原則の合意）に Figma 投資を絞り、全画面のワイヤー網羅は D2 以降に降ろします。下流のワイヤーフレーム・画面遷移図・全画面要件は、D1 で合意した体験原則と代表シーンを **判断基準にして** 設計者・エンジニアが起こす建付けです。
+D1段階は**ビジネスサイドが議論・合意できるサイズ**（数枚の代表シーン + 体験原則の合意）にFigma投資を絞り、全画面のワイヤー網羅はD2以降に降ろします。下流のワイヤーフレーム・画面遷移図・全画面要件は、D1で合意した体験原則と代表シーンを**判断基準にして**設計者・エンジニアが起こす建付けです。
 
 ### Figma MCP
 
-Claude Code（claude.ai 経由）から Figma file を読み取り操作できます。本リポジトリには以下が設定済みです:
+Claude Code（claude.ai経由）からFigma fileを読み取り操作できます。本リポジトリには以下が設定済みです:
 
-- **読み取り系ツール 11 件**（`whoami` / `get_metadata` / `get_design_context` / `get_screenshot` 等）を [.claude/settings.json](.claude/settings.json) で allowlist 済み（権限プロンプトを省略）
-- **書き込み系ツール**（`use_figma` / `create_new_file` 等）は **意図的に allowlist 外**（設計成果物の生成・上書きは常に明示確認を経由）
+- **読み取り系ツール11件**（`whoami` / `get_metadata` / `get_design_context` / `get_screenshot`等）を [.claude/settings.json](.claude/settings.json) でallowlist済み（権限プロンプトを省略）
+- **書き込み系ツール**（`use_figma` / `create_new_file`等）は**意図的にallowlist外**（設計成果物の生成・上書きは常に明示確認を経由）
 
-初回利用時は claude.ai 経由の OAuth 認証が必要です。Figma file の作成・編集を Claude に依頼するには **Editor 以上のシート** が必要です（View シートでは書き込み不可）。
+初回利用時はclaude.ai経由のOAuth認証が必要です。Figma fileの作成・編集をClaudeに依頼するには**Editor以上のシート**が必要です（Viewシートでは書き込み不可）。
 
 ## リポジトリ構成
 
