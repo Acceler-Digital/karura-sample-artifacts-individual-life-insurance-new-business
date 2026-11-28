@@ -12,8 +12,9 @@ const config: Config = {
   // 404 になるため、全ルートを /path/ 形式にして /path/index.html を返せるようにする
   trailingSlash: true,
   favicon: "img/favicon.png",
-  onBrokenLinks: "warn",
-  onBrokenMarkdownLinks: "warn",
+  // リンク切れ・アンカー切れはビルドを失敗させ、壊れたままデプロイされないようにする
+  onBrokenLinks: "throw",
+  onBrokenAnchors: "throw",
   future: {
     experimental_router: isOffline ? "hash" : "browser",
   },
@@ -24,6 +25,9 @@ const config: Config = {
   markdown: {
     mermaid: true,
     format: "detect",
+    hooks: {
+      onBrokenMarkdownLinks: "throw",
+    },
   },
 
   presets: [

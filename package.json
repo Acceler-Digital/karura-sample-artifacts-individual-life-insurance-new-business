@@ -12,6 +12,7 @@
     "deploy:s3": "bash scripts/deploy-s3.sh",
     "clear": "docusaurus clear",
     "check:markers": "bash scripts/check-markers.sh",
+    "check:markdown": "python3 .claude/hooks/lint-text-style.py --check",
     "sync:claude-config": "python3 scripts/sync_claude_config.py",
     "test": "bash scripts/test-offline-search.sh"
   },
