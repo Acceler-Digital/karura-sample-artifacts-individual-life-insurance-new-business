@@ -37,7 +37,7 @@ pnpm build
 pnpm serve
 
 # ビルド結果にNUL文字が混ざっていないかの検査(デプロイ時にも実行)
-pnpm check:build
+pnpm check:null-bytes-in-build
 ```
 
 #### 前提条件

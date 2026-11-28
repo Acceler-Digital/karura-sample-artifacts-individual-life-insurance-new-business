@@ -12,7 +12,7 @@
     "clear": "docusaurus clear",
     "check:markers": "bash scripts/check-markers.sh",
     "check:markdown": "python3 .claude/hooks/lint-text-style.py --check",
-    "check:build": "python3 scripts/check-build-output.py",
+    "check:null-bytes-in-build": "python3 scripts/check-null-bytes-in-build.py",
     "sync:claude-config": "python3 scripts/sync_claude_config.py"
   },
   "dependencies": {
