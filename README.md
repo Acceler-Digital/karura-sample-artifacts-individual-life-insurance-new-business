@@ -36,8 +36,8 @@ pnpm build
 # ビルド後のプレビュー
 pnpm serve
 
-# オフライン閲覧用ビルド（hash router・検索インデックス同梱）
-pnpm build:offline
+# ビルド結果にNUL文字が混ざっていないかの検査(デプロイ時にも実行)
+pnpm check:null-bytes-in-build
 ```
 
 #### 前提条件
@@ -50,19 +50,29 @@ pnpm build:offline
 | pnpm | 10.34.9 | `package.json`の`packageManager` |
 | Python | 3.15.2 | [.python-version](.python-version) |
 
-`nvm use`で[.nvmrc](.nvmrc)のNode.jsに切り替わります。pnpmは`packageManager`の版に自動で切り替わります。`engines`を満たさないNode.jsでは`pnpm install`が失敗します([.npmrc](.npmrc)の`engine-strict`)。
+`nvm use`で[.nvmrc](.nvmrc)のNode.jsに切り替わります。pnpmは`packageManager`の版に自動で切り替わります。`engines`を満たさないNode.jsでは`pnpm install`が失敗します([.npmrc](.npmrc)の`engine-strict`)。pnpmはNode.jsのバージョンごとに入れる必要があるため、切り替えた先で`pnpm`が見つからない場合は`npm install -g pnpm@10.34.9`で入れます。
 
 Pythonは表記規約フック([.claude/hooks/](.claude/hooks/))と[scripts/](scripts/)配下のスクリプトで使います。pyenvなどの[.python-version](.python-version)を読むツールで、指定のバージョンに切り替わります。
 
 ### 成果物の整備状況を確認する
 
-[docs/](docs/) 配下に残っている未確定マーカー（プレースホルダ`{{xxx}}`と要確認マーカー `要確認`）の件数・該当ファイルを表示します。レビュー時の気付き支援用で、CIでfailさせる目的ではありません（スクリプトは常にexit 0）。
+[docs/](docs/) 配下に残っている未確定マーカー（プレースホルダ`{{xxx}}`と要確認マーカー`要確認`）の件数・該当ファイルを表示します。レビュー時の気付き支援用で、CIでfailさせる目的ではありません（スクリプトは常にexit 0）。
 
 ```bash
 pnpm check:markers
 ```
 
 実体は [scripts/check-markers.sh](scripts/check-markers.sh) です。マーカー記法そのものについては [CLAUDE.md](CLAUDE.md) §1〜§3を参照してください。
+
+### 表記規約とリンク切れを検査する
+
+リポジトリ内のMarkdownすべてについて、表記規約(和欧間スペース・HTMLコメント・強調記法・表の列数・コードブロックの閉じ忘れ 等)とリンク切れ(リンク先のファイルや見出しが無い)を検査します。ファイルは書き換えず、問題があればexit 1で終わります。Pull Requestごとに[CI](.github/workflows/check-markdown.yml)でも実行します。Docusaurusを使わないため、ドキュメントサイトを持たないリポジトリでも同じ検査ができます。
+
+```bash
+pnpm check:markdown
+```
+
+実体は[.claude/hooks/lint-text-style.py](.claude/hooks/lint-text-style.py)です。Claudeがファイルを作成・編集したときはPostToolUseフックとして同じ検査が走り、和欧間スペースと、その削除で変わった見出しのアンカーへのリンクは自動で直ります。手で編集したファイルの和欧間スペースは`python3 .claude/hooks/lint-text-style.py --fix <path>...`で直せます。
 
 ## Claudeで成果物を生成・更新する
 

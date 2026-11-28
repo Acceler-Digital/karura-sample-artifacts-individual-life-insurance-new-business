@@ -7,13 +7,13 @@
     "docusaurus": "docusaurus",
     "start": "docusaurus start",
     "build": "docusaurus build",
-    "build:offline": "bash scripts/build-offline.sh",
     "serve": "docusaurus serve",
     "deploy:s3": "bash scripts/deploy-s3.sh",
     "clear": "docusaurus clear",
     "check:markers": "bash scripts/check-markers.sh",
-    "sync:claude-config": "python3 scripts/sync_claude_config.py",
-    "test": "bash scripts/test-offline-search.sh"
+    "check:markdown": "python3 .claude/hooks/lint-text-style.py --check",
+    "check:null-bytes-in-build": "python3 scripts/check-null-bytes-in-build.py",
+    "sync:claude-config": "python3 scripts/sync_claude_config.py"
   },
   "dependencies": {
     "@docusaurus/core": "^3.7.0",
@@ -21,8 +21,8 @@
     "@docusaurus/preset-classic": "^3.7.0",
     "@docusaurus/theme-mermaid": "^3.9.2",
     "@easyops-cn/docusaurus-search-local": "^0.55.1",
-    "react": "^18.3.1",
-    "react-dom": "^18.3.1"
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
   },
   "devDependencies": {
     "@docusaurus/module-type-aliases": "^3.7.0",

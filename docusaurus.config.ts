@@ -1,8 +1,6 @@
 import type { Config } from "@docusaurus/types";
 import type * as Preset from "@docusaurus/preset-classic";
 
-const isOffline = process.env.OFFLINE === "true";
-
 const config: Config = {
   title: "[SAMPLE]新契約システム成果物Wiki",
   tagline: "プロジェクト成果物テンプレート",
@@ -12,11 +10,9 @@ const config: Config = {
   // 404 になるため、全ルートを /path/ 形式にして /path/index.html を返せるようにする
   trailingSlash: true,
   favicon: "img/favicon.png",
-  onBrokenLinks: "warn",
-  onBrokenMarkdownLinks: "warn",
-  future: {
-    experimental_router: isOffline ? "hash" : "browser",
-  },
+  // リンク切れ・アンカー切れはビルドを失敗させ、壊れたままデプロイされないようにする
+  onBrokenLinks: "throw",
+  onBrokenAnchors: "throw",
   i18n: {
     defaultLocale: "ja",
     locales: ["ja"],
@@ -24,6 +20,9 @@ const config: Config = {
   markdown: {
     mermaid: true,
     format: "detect",
+    hooks: {
+      onBrokenMarkdownLinks: "throw",
+    },
   },
 
   presets: [
