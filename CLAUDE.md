@@ -230,7 +230,7 @@ Claudeが成果物を生成・更新する際、**明示的な指示がない限
 | 英単語どうしの間 | `use **strict** mode` |
 | 太字の内側の端が記号のときの、`**`の外側 | `を **「なぜやるのか」** と` |
 
-Markdownファイルを作成・編集すると、PostToolUseフック(`.claude/hooks/lint-text-style.py`)が自動で削除する。フックを通さずに編集したファイルは、`python3 .claude/hooks/lint-text-style.py --fix <path>...`で一括適用できる。
+Markdownファイルを作成・編集すると、PostToolUseフック(`.claude/hooks/lint-text-style.py`)が自動で削除する。削除で見出しのアンカーが変わった場合は、そのアンカーへのリンクもフックが書き換える。フックを通さずに編集したファイルは、`python3 .claude/hooks/lint-text-style.py --fix <path>...`で一括適用できる。リポジトリ全体の検査(和欧間スペースの残り・リンク切れ・フォーマット異常)は、ファイルを書き換えない`--check`で行う。
 
 ## 8. IDの表記規約
 
