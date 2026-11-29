@@ -1,6 +1,11 @@
 ---
 name: d3-c4-level2-container
 description: C4モデル レベル2(コンテナ図)の新規作成・更新を支援する。対象システムをコンテナとデータストアに分解し、連携方式を設計してdraw.io形式(.drawio.svg)で図示するD3成果物。C4モデル レベル1・レベル1シーケンスの整備後に呼び出す。
+hooks:
+  Stop:
+    - hooks:
+        - type: command
+          command: 'python3 "${CLAUDE_PROJECT_DIR:-.}/.claude/skills/d3-c4-level2-container/stop-hook.py"'
 ---
 
 # D3: C4モデル レベル2(コンテナ)
