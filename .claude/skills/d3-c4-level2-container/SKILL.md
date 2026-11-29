@@ -1,6 +1,11 @@
 ---
 name: d3-c4-level2-container
 description: C4モデル レベル2(コンテナ図)の新規作成・更新を支援する。対象システムをコンテナとデータストアに分解し、連携方式を設計してdraw.io形式(.drawio.svg)で図示するD3成果物。C4モデル レベル1・レベル1シーケンスの整備後に呼び出す。
+hooks:
+  Stop:
+    - hooks:
+        - type: command
+          command: 'python3 "${CLAUDE_PROJECT_DIR:-.}/.claude/skills/d3-c4-level2-container/check-diagram-when-claude-stops.py"'
 ---
 
 # D3: C4モデル レベル2(コンテナ)
@@ -128,7 +133,6 @@ description: C4モデル レベル2(コンテナ図)の新規作成・更新を�
 - レベル1シーケンスの全`UC-*`が、コンテナ表の関連UC列に現れている
 - 図のコンテナ・データストアの要素が、コンテナ表の行と過不足なく対応している
 - データストアへの線が、持ち主のコンテナからだけ引かれている
-- `python3 .claude/skills/d3-c4-level2-container/find-unconnected-lines-and-boxes.py`が問題なしで終わる(すべての線の両端が箱につながり、どの要素にも自分か囲む枠に線がある)
 - `.drawio.svg`の絵と`content`属性の図のデータで、要素・線・ラベルが一致している
 - ADRに基づかない設計根拠・連携方式に要確認マーカーが付いている
 - `CNT-*`に重複が無く、更新時は既存のIDとコンテナの対応が変わっていない
