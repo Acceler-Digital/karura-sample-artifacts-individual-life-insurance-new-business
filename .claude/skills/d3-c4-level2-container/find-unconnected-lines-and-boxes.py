@@ -1,98 +1,183 @@
-"""C4モデル レベル2の図(.drawio.svg)で、線と箱がつながっていることを確かめる。
+"""C4モデル レベル2の図(.drawio.svg)から、つながっていない線と箱を見つける。
 
-- すべての線の始点と終点が、図の中の要素か枠につながっている
+確かめること:
+- すべての線の始点と終点が、図の中の箱(要素か枠)につながっている
 - どの要素(人・コンテナ・データストア・外部システム)にも、自分か、自分を囲む枠に線がある
 
 図のデータ(ルートの<svg>のcontent属性)は、圧縮されていても読む。標準ライブラリだけで動く。
 
 使い方: python3 .claude/skills/d3-c4-level2-container/find-unconnected-lines-and-boxes.py [図のパス]
 図のパスを省くと、docs/D3.system-design/c4-level2-container.drawio.svgを確かめる。
-問題があれば一覧を出してexit 1で終わる。
+
+終了コード: 0 問題なし / 1 問題あり(一覧を出す) / 2 図のデータを読めない
 """
+from __future__ import annotations
+
 import base64
 import html
 import re
 import sys
 import zlib
 import xml.etree.ElementTree as ET
+from dataclasses import dataclass
 from pathlib import Path
 from urllib.parse import unquote
 
-REPO = Path(__file__).resolve().parents[3]
-DEFAULT = REPO / "docs" / "D3.system-design" / "c4-level2-container.drawio.svg"
+REPO_ROOT = Path(__file__).resolve().parents[3]
+DEFAULT_DIAGRAM = REPO_ROOT / "docs" / "D3.system-design" / "c4-level2-container.drawio.svg"
+
+# 要素(人・コンテナ・データストア・外部システム)のセルのid。これに当たらない箱は枠として扱う
 ELEMENT_ID = re.compile(r"^(act|cnt|ext)\d+$")
 
 
-def load_model(path):
+class DiagramReadError(ValueError):
+    """図のデータを読めない"""
+
+
+@dataclass(frozen=True)
+class Rect:
+    left: float
+    top: float
+    right: float
+    bottom: float
+
+    def contains(self, other: Rect) -> bool:
+        return (self.left <= other.left and self.top <= other.top
+                and other.right <= self.right and other.bottom <= self.bottom)
+
+
+@dataclass(frozen=True)
+class Box:
+    """要素か枠"""
+    id: str
+    label: str
+    rect: Rect
+
+    @property
+    def is_element(self) -> bool:
+        return ELEMENT_ID.match(self.id) is not None
+
+
+@dataclass(frozen=True)
+class Line:
+    id: str
+    label: str
+    source: str | None
+    target: str | None
+
+
+# ---------------------------------------------------------------- 図のデータを読む
+
+def load_graph_model(path: Path) -> ET.Element:
     """ルートの<svg>のcontent属性から<mxGraphModel>を取り出す。圧縮されていれば展開する。"""
     content = ET.parse(path).getroot().get("content")
     if not content:
-        sys.exit(f"{path}: content属性に図のデータがありません")
+        raise DiagramReadError("content属性に図のデータがありません")
     diagram = ET.fromstring(content).find("diagram")
+    if diagram is None:
+        raise DiagramReadError("図のデータに<diagram>がありません")
     model = diagram.find("mxGraphModel")
-    if model is None:
-        raw = zlib.decompress(base64.b64decode(diagram.text.strip()), -15)
-        model = ET.fromstring(unquote(raw.decode("utf-8")))
-    return model
+    if model is not None:
+        return model
+    return ET.fromstring(decompress_diagram(diagram.text or ""))
 
 
-def label(cell):
-    if cell is None:
-        return "?"
-    value = re.sub(r"<br\s*/?>", " ", cell.get("value") or "")
-    return html.unescape(re.sub(r"<[^>]+>", "", value)).strip()
+def decompress_diagram(text: str) -> str:
+    """draw.ioの圧縮(URLエンコード、raw deflate、base64の順にかけたもの)を戻す"""
+    raw = zlib.decompress(base64.b64decode(text.strip()), -zlib.MAX_WBITS)
+    return unquote(raw.decode("utf-8"))
 
 
-def main():
-    path = Path(sys.argv[1]) if len(sys.argv) > 1 else DEFAULT
-    cells = {c.get("id"): c for c in load_model(path).iter("mxCell")}
-    edges = [c for c in cells.values() if c.get("edge") == "1"]
+def read_boxes_and_lines(model: ET.Element) -> tuple[dict[str, Box], list[Line]]:
+    cells = {cell.get("id"): cell for cell in model.iter("mxCell")}
+    line_cells = [cell for cell in cells.values() if cell.get("edge") == "1"]
+    line_ids = {cell.get("id") for cell in line_cells}
     # 線の子セル(線に載せたラベル)は箱として扱わない
-    edge_ids = {e.get("id") for e in edges}
-    boxes = {i: c for i, c in cells.items()
-             if c.get("vertex") == "1" and c.get("parent") not in edge_ids}
+    box_cells = {cell_id: cell for cell_id, cell in cells.items()
+                 if cell.get("vertex") == "1" and cell.get("parent") not in line_ids}
 
-    def rect(cell_id):
-        """箱の絶対座標。draw.ioでグループにすると子の座標は親からの相対になるため、親をたどって足す。"""
-        g = boxes[cell_id].find("mxGeometry")
-        x, y = float(g.get("x", 0)), float(g.get("y", 0))
-        parent = boxes[cell_id].get("parent")
-        if parent in boxes:
-            px, py, _, _ = rect(parent)
-            x, y = x + px, y + py
-        return x, y, x + float(g.get("width", 0)), y + float(g.get("height", 0))
+    boxes = {cell_id: Box(cell_id, plain_text(cell.get("value")), absolute_rect(cell_id, box_cells))
+             for cell_id, cell in box_cells.items()}
+    lines = [Line(cell.get("id"), plain_text(cell.get("value")), cell.get("source"), cell.get("target"))
+             for cell in line_cells]
+    return boxes, lines
+
+
+def absolute_rect(cell_id: str, box_cells: dict[str, ET.Element]) -> Rect:
+    """箱の絶対座標。draw.ioでグループにすると子の座標は親からの相対になるため、親をたどって足す。"""
+    cell = box_cells[cell_id]
+    geometry = cell.find("mxGeometry")
+    if geometry is None:
+        raise DiagramReadError(f"箱{cell_id}に座標がありません")
+    left = float(geometry.get("x", 0))
+    top = float(geometry.get("y", 0))
+    parent_id = cell.get("parent")
+    if parent_id in box_cells:
+        parent_rect = absolute_rect(parent_id, box_cells)
+        left += parent_rect.left
+        top += parent_rect.top
+    return Rect(left, top, left + float(geometry.get("width", 0)), top + float(geometry.get("height", 0)))
+
+
+def plain_text(value: str | None) -> str:
+    """セルのvalue(HTML)を、改行を空白にした素の文字列にする"""
+    text = re.sub(r"<br\s*/?>", " ", value or "")
+    return html.unescape(re.sub(r"<[^>]+>", "", text)).strip()
+
+
+# ---------------------------------------------------------------- 確かめる
+
+def find_lines_with_loose_ends(boxes: dict[str, Box], lines: list[Line]) -> list[str]:
+    """始点か終点が箱につながっていない線を探し、問題の文にして返す"""
+    def box_label(box_id: str | None) -> str:
+        return boxes[box_id].label if box_id in boxes else "?"
 
     problems = []
-    linked = set()
-    for e in edges:
-        source, target = e.get("source"), e.get("target")
-        for end, ref in (("始点", source), ("終点", target)):
-            if ref in boxes:
-                linked.add(ref)
-            else:
-                problems.append(
-                    f"線{e.get('id')}({label(cells.get(source))} → {label(cells.get(target))})"
-                    f"「{label(e)}」の{end}が箱につながっていない")
+    for line in lines:
+        for end_name, box_id in (("始点", line.source), ("終点", line.target)):
+            if box_id not in boxes:
+                problems.append(f"線{line.id}({box_label(line.source)} → {box_label(line.target)})"
+                                f"「{line.label}」の{end_name}が箱につながっていない")
+    return problems
 
-    frames = [i for i in boxes if not ELEMENT_ID.match(i)]
-    for i in boxes:
-        if not ELEMENT_ID.match(i) or i in linked:
+
+def find_elements_without_lines(boxes: dict[str, Box], lines: list[Line]) -> list[str]:
+    """自分にも、自分を囲む枠にも線が無い要素を探し、問題の文にして返す"""
+    connected_ids = {box_id for line in lines for box_id in (line.source, line.target)}
+    connected_frames = [box for box in boxes.values()
+                        if not box.is_element and box.id in connected_ids]
+
+    problems = []
+    for box in boxes.values():
+        if not box.is_element or box.id in connected_ids:
             continue
-        x1, y1, x2, y2 = rect(i)
-        enclosing = [f for f in frames
-                     if f in linked and rect(f)[0] <= x1 and rect(f)[1] <= y1
-                     and x2 <= rect(f)[2] and y2 <= rect(f)[3]]
-        if not enclosing:
-            problems.append(f"要素{i}「{label(boxes[i])}」に、自分にも囲む枠にも線が無い")
+        if any(frame.rect.contains(box.rect) for frame in connected_frames):
+            continue
+        problems.append(f"要素{box.id}「{box.label}」に、自分にも囲む枠にも線が無い")
+    return problems
 
+
+# ---------------------------------------------------------------- 実行する
+
+def main(args: list[str]) -> int:
+    path = Path(args[0]) if args else DEFAULT_DIAGRAM
+    try:
+        boxes, lines = read_boxes_and_lines(load_graph_model(path))
+    except (OSError, ET.ParseError, zlib.error, ValueError) as error:
+        print(f"{path}: 図のデータを読めません({error})", file=sys.stderr)
+        return 2
+
+    problems = find_lines_with_loose_ends(boxes, lines) + find_elements_without_lines(boxes, lines)
     if problems:
         print(f"{path}: {len(problems)}件")
-        for p in problems:
-            print(f"  {p}")
-        sys.exit(1)
-    elements = sum(1 for i in boxes if ELEMENT_ID.match(i))
-    print(f"{path}: 問題なし(要素{elements}・線{len(edges)})")
+        for problem in problems:
+            print(f"  {problem}")
+        return 1
+
+    element_count = sum(1 for box in boxes.values() if box.is_element)
+    print(f"{path}: 問題なし(要素{element_count}・線{len(lines)})")
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main(sys.argv[1:]))
