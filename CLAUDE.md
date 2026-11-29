@@ -127,6 +127,18 @@ Claudeが推測・仮置きで埋めた箇所には可視マーカーを残す�
 スキル名は`<phase>-<artifact-kebab>`形式(例: `d1-business-requirement-document`)。
 テンプレートはスキルと同一ディレクトリに同梱し、SKILL.mdから相対参照する。本リポジトリはClaudeを中核に据える前提のため、テンプレートはスキルが読み込む内部リソースとして扱う。
 
+### ファイル名の付け方
+
+ファイルを作る・名前を変えるときは、リーダブルコード(Dustin Boswell・Trevor Foucher著)の命名の考え方に従い、開かなくても何をするもの・何が書いてあるものかが分かる名前にする。
+
+- `check`・`util`・`helper`・`tmp`のように、何にでも当てはまる語だけで名付けない。何を対象に何をするかが分かる、具体的な語を選ぶ
+- 簡潔にするが、広く通じない省略はしない
+
+```text
+❌ check-edges.py                       何を確かめて、何が分かるのかが分からない
+✅ find-unconnected-lines-and-boxes.py  つながっていない線と箱を見つける
+```
+
 ### 成果物スキルの書き方
 
 成果物スキル(SKILL.md・template.md・図のテンプレート)を作成・更新するときの規約(template / SKILL / CLAUDEの責務分担、SKILL.mdの章構成と書かないもの、descriptionの記述方針)は`.claude/skills/d0-create-artifact-skill/skill-writing-rules.md`に定める。スキル経由・直接対話を問わず、成果物スキルを作成・更新する前に同ファイルを読む。
