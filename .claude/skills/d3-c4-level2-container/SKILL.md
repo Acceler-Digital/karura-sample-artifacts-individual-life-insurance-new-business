@@ -6,6 +6,8 @@ hooks:
     - hooks:
         - type: command
           command: 'python3 "${CLAUDE_PROJECT_DIR:-.}/.claude/skills/d3-c4-level2-container/stop-hook.py"'
+artifacts-ja:
+  - C4モデルレベル2
 ---
 
 # D3: C4モデル レベル2(コンテナ)
