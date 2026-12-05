@@ -11,12 +11,20 @@
 frontmatterにidがあれば、それを最後の階層に使う。Docusaurusの設定のexcludeに当たるファイルと、`_`で始まるファイル・フォルダは文書として扱わない。
 
 sidebars.tsは、prettierで整えた`{ type, id, label }`と`{ type, label, items }`の入れ子だけを読む。
-それ以外の書き方(`link`・文字列だけの登録 等)があれば、壊さないよう何も書き換えずに終了コード2で終える。標準ライブラリだけで動く。
+それ以外の書き方(`link`・文字列だけの登録 等)があれば、壊さないよう何も書き換えずに終える。標準ライブラリだけで動く。
 
-使い方: python3 .claude/hooks/sync-sidebar-with-docs.py [--check]
---checkを付けると、sidebars.tsを書き換えずに、揃っていない箇所の一覧だけを出す。
+使い方:
+  python3 .claude/hooks/sync-sidebar-with-docs.py          Stopフックとして動く。.claude/settings.jsonから呼ぶため、どのセッションでも動く
+  python3 .claude/hooks/sync-sidebar-with-docs.py --fix    sidebars.tsを書き換えて、文書に合わせる
+  python3 .claude/hooks/sync-sidebar-with-docs.py --check  sidebars.tsを書き換えずに、揃っていない箇所の一覧だけを出す
 
-終了コード: 0 揃っている(書き換えて揃えた場合を含む) / 1 Claudeが登録すべき文書がある、または--checkで揃っていない / 2 sidebars.tsを読めない
+Stopフックとしては:
+- sidebars.tsを文書に合わせ、書き換えたなら、足した登録と消した登録を利用者に見せる
+- Claudeが登録すべき文書が残っていれば、終了コード2で止め、一覧をClaudeに渡して登録させる
+- 止めたあとも残っていれば(stop_hook_active)、もう止めずに、利用者に警告を見せて終える
+- sidebars.tsを読めなければ、止めずに、利用者に警告を見せて終える
+
+--fix・--checkの終了コード: 0 揃っている(書き換えて揃えた場合を含む) / 1 Claudeが登録すべき文書がある、または--checkで揃っていない / 2 sidebars.tsを読めない
 """
 from __future__ import annotations
 
@@ -24,6 +32,7 @@ import fnmatch
 import json
 import re
 import sys
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -228,55 +237,124 @@ def natural_key(doc_id: str) -> tuple:
     return (folder_of(doc_id), number is None, number or 0, doc_id)
 
 
-def sync(check_only: bool) -> tuple[int, str]:
-    lines = SIDEBAR.read_text(encoding="utf-8").splitlines()
-    docs = collect_docs()
-    root = parse_sidebar(lines)
-    registered = {item.id for item in registered_docs(root)}
+def read_sidebar() -> list[str]:
+    return SIDEBAR.read_text(encoding="utf-8").splitlines()
 
-    stale = sorted(registered - set(docs))
-    missing = sorted(set(docs) - registered, key=natural_key)
-    if check_only:
-        report = [f"- 文書の無い登録: {i}" for i in stale] + [f"- 登録の無い文書: {i}" for i in missing]
-        return (1, "sidebars.tsと文書が揃っていません。\n" + "\n".join(report)) if report else (0, "")
+
+@dataclass(frozen=True)
+class Mismatch:
+    """sidebars.tsと文書の食い違い"""
+    stale: list[str]  # 文書の無い登録
+    missing: list[str]  # 登録の無い文書。足す順に並べる
+
+
+def find_mismatch(lines: list[str], docs: dict[str, tuple[Path, str]]) -> Mismatch:
+    registered = {item.id for item in registered_docs(parse_sidebar(lines))}
+    return Mismatch(stale=sorted(registered - set(docs)),
+                    missing=sorted(set(docs) - registered, key=natural_key))
+
+
+# list_mismatches・fix_sidebarが返す結果。そのまま--fix・--checkの終了コードにする
+ALIGNED = 0  # 揃っている(書き換えて揃えた場合を含む)
+NOT_ALIGNED = 1  # Claudeが登録すべき文書がある、または--checkで揃っていない
+UNREADABLE = 2  # sidebars.tsを読めない
+
+
+def list_mismatches() -> tuple[int, str]:
+    """sidebars.tsを書き換えずに、揃っていない箇所の一覧を返す"""
+    mismatch = find_mismatch(read_sidebar(), collect_docs())
+    report = ([f"- 文書の無い登録: {doc_id}" for doc_id in mismatch.stale]
+              + [f"- 登録の無い文書: {doc_id}" for doc_id in mismatch.missing])
+    if not report:
+        return ALIGNED, ""
+    return NOT_ALIGNED, "sidebars.tsと文書が揃っていません。\n" + "\n".join(report)
+
+
+def fix_sidebar() -> tuple[int, str]:
+    """sidebars.tsを書き換えて文書に合わせ、足した登録・消した登録と、Claudeが登録すべき文書を返す"""
+    lines = read_sidebar()
+    docs = collect_docs()
+    mismatch = find_mismatch(lines, docs)
 
     # 先に足してから消す。名前を変えた文書は、古い登録をそばの登録として使い、同じ位置に入る
-    removed, added, unplaced = [], [], []
-    for doc_id in missing:
+    added, unplaced = [], []
+    for doc_id in mismatch.missing:
         path, label = docs[doc_id]
         if add_doc(lines, parse_sidebar(lines), doc_id, label):
             added.append(f"{doc_id}({label})")
         else:
             unplaced.append(path.relative_to(REPO_ROOT).as_posix())
-    for doc_id in stale:
-        item = next(i for i in registered_docs(parse_sidebar(lines)) if i.id == doc_id)
-        remove_doc(lines, item)
-        removed.append(doc_id)
+    for doc_id in mismatch.stale:
+        remove_doc(lines, next(item for item in registered_docs(parse_sidebar(lines)) if item.id == doc_id))
 
-    if removed or added:
-        SIDEBAR.write_text("\n".join(lines) + "\n", encoding="utf-8")
     messages = []
-    if added or removed:
+    if added or mismatch.stale:
+        SIDEBAR.write_text("\n".join(lines) + "\n", encoding="utf-8")
         messages.append("sidebars.tsを文書に合わせました。")
-        messages += [f"- 足した登録: {a}" for a in added] + [f"- 消した登録: {r}" for r in removed]
-    if unplaced:
-        messages.append("次の文書はsidebars.tsに登録されていません。同じフォルダの文書が1つも登録されていないため、"
-                        "CLAUDE.md §5に従ってカテゴリを決めて登録してください。")
-        messages += [f"- {u}" for u in unplaced]
-        return 1, "\n".join(messages)
-    return 0, "\n".join(messages)
+        messages += [f"- 足した登録: {a}" for a in added] + [f"- 消した登録: {s}" for s in mismatch.stale]
+    if not unplaced:
+        return ALIGNED, "\n".join(messages)
+    messages.append("次の文書はsidebars.tsに登録されていません。同じフォルダの文書が1つも登録されていないため、"
+                    "CLAUDE.md §5に従ってカテゴリを決めて登録してください。")
+    messages += [f"- {u}" for u in unplaced]
+    return NOT_ALIGNED, "\n".join(messages)
 
 
-def main() -> int:
+# ---- --fix・--checkで単体で走らせる ----
+
+def run(action: Callable[[], tuple[int, str]]) -> int:
     try:
-        code, message = sync(check_only="--check" in sys.argv[1:])
+        code, message = action()
     except SidebarReadError as error:
         print(error, file=sys.stderr)
-        return 2
+        return UNREADABLE
     if message:
         print(message)
     return code
 
 
+# ---- Stopフックとして動く ----
+
+BLOCK = 2  # Stopフックで、Claudeを止めずに作業を続けさせる終了コード
+
+
+def read_hook_input() -> dict:
+    try:
+        return json.load(sys.stdin)
+    except json.JSONDecodeError:
+        return {}
+
+
+def show_user(message: str) -> int:
+    print(json.dumps({"systemMessage": message}, ensure_ascii=False))
+    return 0
+
+
+def run_stop_hook() -> int:
+    hook_input = read_hook_input()
+    try:
+        code, message = fix_sidebar()
+    except SidebarReadError as error:
+        return show_user(f"sidebars.tsを文書に合わせられませんでした。\n{error}")
+
+    if code == ALIGNED:
+        return show_user(message) if message else 0
+    if hook_input.get("stop_hook_active"):
+        return show_user(f"sidebars.tsに、登録しきれていない文書が残っています。\n{message}")
+    print(message, file=sys.stderr)
+    return BLOCK
+
+
+def main(args: list[str]) -> int:
+    if not args:
+        return run_stop_hook()
+    if args == ["--fix"]:
+        return run(fix_sidebar)
+    if args == ["--check"]:
+        return run(list_mismatches)
+    print("使い方: python3 .claude/hooks/sync-sidebar-with-docs.py [--fix | --check]", file=sys.stderr)
+    return 2
+
+
 if __name__ == "__main__":
-    sys.exit(main())
+    sys.exit(main(sys.argv[1:]))
