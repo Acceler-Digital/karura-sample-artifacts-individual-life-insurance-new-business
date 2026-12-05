@@ -34,6 +34,9 @@ const config: Config = {
           routeBasePath: "/",
           sidebarPath: "./sidebars.ts",
           exclude: ["**/*.tsv", "**/*.drawio", "**/system-test/**"],
+          // ファイル名の先頭の番号(`1.可用性.md`の`1.`等)を並び順の指定と解釈して、文書のidやURLから除く処理を止める。
+          // スキルにDocusaurusのための決まり(ファイル名の先頭に数字を置かない)を書かずに済むよう、文書のidは常にdocs/からの相対パスと同じにする
+          numberPrefixParser: false,
         },
         blog: false,
       } satisfies Preset.Options,
