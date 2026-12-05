@@ -9,7 +9,7 @@
     フェーズ / 成果物名 / 上流成果物 … 成果物フロー図(docs/D0.project-management/artifact-flow.drawio.svg)
     スキル名                          … 各スキルの SKILL.md フロントマターの artifacts-ja(図の成果物名と同じ名前を書く)
     出力パス                          … 各スキルの SKILL.md「output(アウトプット)する成果物」の表
-    成果物略号                        … CLAUDE.md §8 の成果物略号の表
+    成果物略号                        … CLAUDE.md §7 の成果物略号の表
 
 フロー図の読み取りルール(図の描き方に依存する):
     - フェーズ枠: ラベルが「D<数字>」で始まる箱。箱の中心が入っている枠を、その箱のフェーズとする
@@ -295,7 +295,7 @@ def output_path_cell(paths: list[str]) -> str:
     return LIST_SEPARATOR.join(paths)
 
 
-# ---------------------------------------------------------------- 略号(CLAUDE.md §8)
+# ---------------------------------------------------------------- 略号(CLAUDE.md §7)
 
 
 def normalize(name: str) -> str:

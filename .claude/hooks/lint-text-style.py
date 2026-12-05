@@ -3,7 +3,7 @@
 
 直し方が一意に決まるものは自動で修正し、判断を要するものは検出して差し戻す。対象はリポジトリ内のMarkdownのみ。
 
-  §7: 和欧間スペース        → 自動修正
+  §6: 和欧間スペース        → 自動修正
   見出しのアンカー           → 自動修正(和欧間スペースの削除で見出しのアンカーが変わったら、そのアンカーへのリンクを書き換える)
   リンク切れ                 → 検出のみ(リンク先のファイルや見出しが無い)
   §2: HTMLコメント破壊      → 検出のみ
@@ -11,7 +11,7 @@
   コードブロックの閉じ忘れ    → 検出のみ
   表の列数の不一致           → 検出のみ
   §1: プレースホルダ残存     → 検出のみ(docs/配下)
-  §8: ID形式                → 検出のみ(docs/配下)
+  §7: ID形式                → 検出のみ(docs/配下)
 
 スコープの粒度・文体・参照元の境界のような判断を要する規約は扱わない。
 
@@ -731,7 +731,7 @@ def inspect(repo, rel, lines, incoming=False, limit=MAX_REPORT):
         add('このファイルの見出しへのリンクが切れている', 'Markdown', check_incoming(repo, rel))
     if rel.startswith('docs/'):
         add('未置換のプレースホルダ`{{`が残っている', 'CLAUDE.md §1', check_placeholder(lines))
-        add('IDの表記が規約外', 'CLAUDE.md §8', check_id_format(lines))
+        add('IDの表記が規約外', 'CLAUDE.md §7', check_id_format(lines))
     return reports
 
 
@@ -793,7 +793,7 @@ def run_check(args):
         reports = inspect(repo, rel, lines, limit=10 ** 9)
         _, changes = fix_text(src)
         if changes:
-            reports.insert(0, render('和欧間スペースが残っている(--fixで直る)', 'CLAUDE.md §7',
+            reports.insert(0, render('和欧間スペースが残っている(--fixで直る)', 'CLAUDE.md §6',
                                      [(no, after) for no, _, after in changes], 10 ** 9))
         if reports:
             files += 1
@@ -838,7 +838,7 @@ def run_hook():
         detail = '\n'.join('  L%d: %s' % (no, after[:120]) for no, _, after in changes[:MAX_REPORT])
         if len(changes) > MAX_REPORT:
             detail += '\n  ... ほか%d行' % (len(changes) - MAX_REPORT)
-        notes.append('%sの和欧間スペースを自動削除しました(CLAUDE.md §7・%d行)。\n'
+        notes.append('%sの和欧間スペースを自動削除しました(CLAUDE.md §6・%d行)。\n'
                      'ファイルは書き換わっているため、以降の編集は最新内容を前提にしてください。\n%s'
                      % (rel, len(changes), detail))
     if rewrites:

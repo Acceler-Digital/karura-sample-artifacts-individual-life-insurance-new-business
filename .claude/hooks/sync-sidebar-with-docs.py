@@ -1,13 +1,18 @@
 """docs/配下の文書と、sidebars.tsの登録を突き合わせて揃える。
 
+karura-sampleがDocusaurusでサイトを作っているために要るフックで、karura本体には要らない。
+サイドバーの決まりはCLAUDE.mdとスキルに書かず、このフックだけで扱う。
+
 揃えること:
 - 登録の無い文書は、同じフォルダの文書がすでに登録されていれば、そのそばに足す。ラベルは文書の最初の見出しにする
   - 同じフォルダの登録がすべて`UC-1_`のように大文字の略号と番号で始まり、番号順に並んでいるなら、番号順の位置に足す
   - そうでなければ、同じフォルダの最後の登録の後ろに足す
 - 文書の無い登録は消す。消して空になったカテゴリも消す
-- 同じフォルダの文書が1つも登録されていない文書は、足さずに一覧を出す。カテゴリの名前と置く位置は機械的に決まらないため
+- 同じフォルダの文書が1つも登録されていない文書は、足さずに、カテゴリの足し方(ADDING_CATEGORY_RULES)を添えて一覧を出す。
+  カテゴリの名前と置く位置は機械的に決まらないため
 
-文書のidは、Docusaurusと同じく、docs/からの相対パスから拡張子と、各階層の先頭の番号(`01-`等)を除いたものとする。
+文書のidは、Docusaurusと同じく、docs/からの相対パスから拡張子を除いたものとする。
+docusaurus.config.tsでnumberPrefixParser: falseにしているため、各階層の先頭の番号(`01-`等)は除かない。
 frontmatterにidがあれば、それを最後の階層に使う。Docusaurusの設定のexcludeに当たるファイルと、`_`で始まるファイル・フォルダは文書として扱わない。
 
 sidebars.tsは、prettierで整えた`{ type, id, label }`と`{ type, label, items }`の入れ子だけを読む。
@@ -41,9 +46,13 @@ DOCS_DIR = REPO_ROOT / "docs"
 SIDEBAR = REPO_ROOT / "sidebars.ts"
 DOCUSAURUS_CONFIG = REPO_ROOT / "docusaurus.config.ts"
 
-# Docusaurusが各階層の先頭から除く番号(`01-intro` → `intro`)。`2021-11-foo`のような日付や版は除かない
-NUMBER_PREFIX = re.compile(r"^\d+\s*[-_.]+\s*(?P<rest>[^-_.\s].*)$")
-NOT_NUMBER_PREFIX = re.compile(r"^\d+[-_.]\d+")
+# フックが置き場所を決められない文書を、Claudeに登録させるときに渡すカテゴリの足し方
+ADDING_CATEGORY_RULES = [
+    "- カテゴリの`label`は、フェーズのフォルダならフェーズ名(例: `D1. ビジネス要求`)、それ以外のフォルダなら、"
+    "まとめている成果物やドメインの名前(例: `C4モデル レベル1: シーケンス`・`意向把握`)とする",
+    "- 並び順はAIDDフロー順(D0 → D1 → D2 → ...)を維持し、フェーズ内では成果物フロー上の依存順を尊重する",
+    "- 文書の`id`は`docs/`からの相対パスから拡張子を除いた値、`label`は文書の最初の見出しとする",
+]
 # 番号順に並べる文書名(`UC-12_…`・`ACT-1_…`)
 ID_NUMBER = re.compile(r"^[A-Z][A-Z0-9]*-(\d+)")
 
@@ -90,13 +99,6 @@ def is_excluded(relative: str, excludes: list[str]) -> bool:
     return False
 
 
-def strip_number_prefix(name: str) -> str:
-    if NOT_NUMBER_PREFIX.match(name):
-        return name
-    match = NUMBER_PREFIX.match(name)
-    return match.group("rest") if match else name
-
-
 def split_frontmatter(text: str) -> tuple[dict[str, str], str]:
     if not text.startswith("---\n"):
         return {}, text
@@ -132,7 +134,7 @@ def collect_docs() -> dict[str, tuple[Path, str]]:
         if is_excluded(relative, excludes):
             continue
         meta, body = split_frontmatter(path.read_text(encoding="utf-8"))
-        parts = [strip_number_prefix(p) for p in Path(relative).with_suffix("").parts]
+        parts = list(Path(relative).with_suffix("").parts)
         if meta.get("id"):
             parts[-1] = meta["id"]
         label = first_heading(body) or meta.get("title") or parts[-1]
@@ -295,8 +297,9 @@ def fix_sidebar() -> tuple[int, str]:
     if not unplaced:
         return ALIGNED, "\n".join(messages)
     messages.append("次の文書はsidebars.tsに登録されていません。同じフォルダの文書が1つも登録されていないため、"
-                    "CLAUDE.md §5に従ってカテゴリを決めて登録してください。")
+                    "sidebars.tsにカテゴリを足して登録してください。")
     messages += [f"- {u}" for u in unplaced]
+    messages += ["", "カテゴリの足し方:", *ADDING_CATEGORY_RULES]
     return NOT_ALIGNED, "\n".join(messages)
 
 
