@@ -165,27 +165,33 @@ def find_elements_without_lines(boxes: dict[str, Box], lines: list[Line]) -> lis
     return problems
 
 
-# ---------------------------------------------------------------- 実行する
+# ---------------------------------------------------------------- 報告する
 
-def report(path: Path) -> tuple[int, str]:
+NO_PROBLEMS = 0
+HAS_PROBLEMS = 1
+UNREADABLE = 2  # 図のデータを読めない
+
+
+def report_problems(path: Path) -> tuple[int, str]:
     """図を確かめ、--checkの終了コードと、利用者に見せる文を返す"""
     try:
         boxes, lines = read_boxes_and_lines(load_graph_model(path))
     except (OSError, ET.ParseError, zlib.error, ValueError) as error:
-        return 2, f"{path}: 図のデータを読めません({error})"
+        return UNREADABLE, f"{path}: 図のデータを読めません({error})"
 
     problems = find_lines_with_loose_ends(boxes, lines) + find_elements_without_lines(boxes, lines)
     if problems:
-        return 1, "\n".join([f"{path}: {len(problems)}件"] + [f"  {problem}" for problem in problems])
+        return HAS_PROBLEMS, "\n".join([f"{path}: {len(problems)}件"] + [f"  {problem}" for problem in problems])
 
     element_count = sum(1 for box in boxes.values() if box.is_element)
-    return 0, f"{path}: 問題なし(要素{element_count}・線{len(lines)})"
+    return NO_PROBLEMS, f"{path}: 問題なし(要素{element_count}・線{len(lines)})"
 
 
-def run_check(args: list[str]) -> int:
-    path = Path(args[0]) if args else DEFAULT_DIAGRAM
-    code, message = report(path)
-    print(message, file=sys.stderr if code == 2 else sys.stdout)
+# ---------------------------------------------------------------- --checkで単体で走らせる
+
+def run_check(path: Path) -> int:
+    code, message = report_problems(path)
+    print(message, file=sys.stderr if code == UNREADABLE else sys.stdout)
     return code
 
 
@@ -201,20 +207,22 @@ def read_hook_input() -> dict:
         return {}
 
 
+def show_user(message: str) -> int:
+    print(json.dumps({"systemMessage": message}, ensure_ascii=False))
+    return 0
+
+
 def run_stop_hook() -> int:
     hook_input = read_hook_input()
     if not DEFAULT_DIAGRAM.exists():
         return 0
-    code, problems = report(DEFAULT_DIAGRAM)
-    if code == 0:
+    code, message = report_problems(DEFAULT_DIAGRAM)
+    if code == NO_PROBLEMS:
         return 0
 
     if hook_input.get("stop_hook_active"):
-        warning = f"C4モデル レベル2の図に、直しきれていない問題が残っています。\n{problems}"
-        print(json.dumps({"systemMessage": warning}, ensure_ascii=False))
-        return 0
-    print(f"C4モデル レベル2の図に問題があります。直してから終えてください。\n{problems}",
-          file=sys.stderr)
+        return show_user(f"C4モデル レベル2の図に、直しきれていない問題が残っています。\n{message}")
+    print(f"C4モデル レベル2の図に問題があります。直してから終えてください。\n{message}", file=sys.stderr)
     return BLOCK
 
 
@@ -222,7 +230,7 @@ def main(args: list[str]) -> int:
     if not args:
         return run_stop_hook()
     if args[0] == "--check" and len(args) <= 2:
-        return run_check(args[1:])
+        return run_check(Path(args[1]) if len(args) == 2 else DEFAULT_DIAGRAM)
     print("使い方: python3 .claude/skills/d3-c4-level2-container/find-unconnected-lines-and-boxes.py"
           " [--check [図のパス]]", file=sys.stderr)
     return 2
