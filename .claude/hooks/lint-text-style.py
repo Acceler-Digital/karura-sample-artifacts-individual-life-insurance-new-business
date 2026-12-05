@@ -15,8 +15,8 @@
 
 スコープの粒度・文体・参照元の境界のような判断を要する規約は扱わない。
 
-  一括修正: python3 lint-text-style.py --fix [<path>...]
-  一括検査: python3 lint-text-style.py --check [<path>...]  ファイルは書き換えず、問題があれば終了コード1を返す
+  一括修正: python3 -I lint-text-style.py --fix [<path>...]
+  一括検査: python3 -I lint-text-style.py --check [<path>...]  ファイルは書き換えず、問題があれば終了コード1を返す
   <path>を省くと、リポジトリ内のMarkdownすべてが対象になる。
 """
 import io
@@ -245,7 +245,7 @@ def blank_fences(lines):
 # ---------------------------------------------------------------------------
 # 見出しのアンカー
 #
-# GitHubとDocusaurusは、見出しのアンカーをgithub-sluggerで作る。github-sluggerは見出しの文字列を小文字にし、
+# GitHubは、見出しのアンカーをgithub-sluggerで作る。github-sluggerは見出しの文字列を小文字にし、
 # 下記slug_removedの文字を取り除き、半角スペースをハイフンに置き換える。同じアンカーが続くと末尾に-1, -2…を付ける。
 
 def slug_removed(ch):
