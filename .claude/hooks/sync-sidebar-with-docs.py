@@ -11,12 +11,20 @@
 frontmatterにidがあれば、それを最後の階層に使う。Docusaurusの設定のexcludeに当たるファイルと、`_`で始まるファイル・フォルダは文書として扱わない。
 
 sidebars.tsは、prettierで整えた`{ type, id, label }`と`{ type, label, items }`の入れ子だけを読む。
-それ以外の書き方(`link`・文字列だけの登録 等)があれば、壊さないよう何も書き換えずに終了コード2で終える。標準ライブラリだけで動く。
+それ以外の書き方(`link`・文字列だけの登録 等)があれば、壊さないよう何も書き換えずに終える。標準ライブラリだけで動く。
 
-使い方: python3 .claude/hooks/sync-sidebar-with-docs.py [--check]
---checkを付けると、sidebars.tsを書き換えずに、揃っていない箇所の一覧だけを出す。
+使い方:
+  python3 .claude/hooks/sync-sidebar-with-docs.py          Stopフックとして動く。.claude/settings.jsonから呼ぶため、どのセッションでも動く
+  python3 .claude/hooks/sync-sidebar-with-docs.py --fix    sidebars.tsを書き換えて、文書に合わせる
+  python3 .claude/hooks/sync-sidebar-with-docs.py --check  sidebars.tsを書き換えずに、揃っていない箇所の一覧だけを出す
 
-終了コード: 0 揃っている(書き換えて揃えた場合を含む) / 1 Claudeが登録すべき文書がある、または--checkで揃っていない / 2 sidebars.tsを読めない
+Stopフックとしては:
+- sidebars.tsを文書に合わせ、書き換えたなら、足した登録と消した登録を利用者に見せる
+- Claudeが登録すべき文書が残っていれば、終了コード2で止め、一覧をClaudeに渡して登録させる
+- 止めたあとも残っていれば(stop_hook_active)、もう止めずに、利用者に警告を見せて終える
+- sidebars.tsを読めなければ、止めずに、利用者に警告を見せて終える
+
+--fix・--checkの終了コード: 0 揃っている(書き換えて揃えた場合を含む) / 1 Claudeが登録すべき文書がある、または--checkで揃っていない / 2 sidebars.tsを読めない
 """
 from __future__ import annotations
 
@@ -267,9 +275,10 @@ def sync(check_only: bool) -> tuple[int, str]:
     return 0, "\n".join(messages)
 
 
-def main() -> int:
+def run(check_only: bool) -> int:
+    """--fix・--checkで単体で走らせる"""
     try:
-        code, message = sync(check_only="--check" in sys.argv[1:])
+        code, message = sync(check_only)
     except SidebarReadError as error:
         print(error, file=sys.stderr)
         return 2
@@ -278,5 +287,48 @@ def main() -> int:
     return code
 
 
+# ---- Stopフックとして動く ----
+
+BLOCK = 2  # Stopフックで、Claudeを止めずに作業を続けさせる終了コード
+
+
+def read_hook_input() -> dict:
+    try:
+        return json.load(sys.stdin)
+    except json.JSONDecodeError:
+        return {}
+
+
+def show_user(message: str) -> int:
+    print(json.dumps({"systemMessage": message}, ensure_ascii=False))
+    return 0
+
+
+def run_stop_hook() -> int:
+    hook_input = read_hook_input()
+    try:
+        code, message = sync(check_only=False)
+    except SidebarReadError as error:
+        return show_user(f"sidebars.tsを文書に合わせられませんでした。\n{error}")
+
+    if code == 0:
+        return show_user(message) if message else 0
+    if hook_input.get("stop_hook_active"):
+        return show_user(f"sidebars.tsに、登録しきれていない文書が残っています。\n{message}")
+    print(message, file=sys.stderr)
+    return BLOCK
+
+
+def main(args: list[str]) -> int:
+    if not args:
+        return run_stop_hook()
+    if args == ["--fix"]:
+        return run(check_only=False)
+    if args == ["--check"]:
+        return run(check_only=True)
+    print("使い方: python3 .claude/hooks/sync-sidebar-with-docs.py [--fix | --check]", file=sys.stderr)
+    return 2
+
+
 if __name__ == "__main__":
-    sys.exit(main())
+    sys.exit(main(sys.argv[1:]))

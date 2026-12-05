@@ -6,15 +6,23 @@
 
 図のデータ(ルートの<svg>のcontent属性)は、圧縮されていても読む。標準ライブラリだけで動く。
 
-使い方: python3 .claude/skills/d3-c4-level2-container/find-unconnected-lines-and-boxes.py [図のパス]
+使い方:
+  python3 .claude/skills/d3-c4-level2-container/find-unconnected-lines-and-boxes.py                    Stopフックとして動く
+  python3 .claude/skills/d3-c4-level2-container/find-unconnected-lines-and-boxes.py --check [図のパス]  図を確かめ、問題の一覧を出す
 図のパスを省くと、docs/D3.system-design/c4-level2-container.drawio.svgを確かめる。
 
-終了コード: 0 問題なし / 1 問題あり(一覧を出す) / 2 図のデータを読めない
+Stopフックとしては、SKILL.mdのfrontmatterから呼ぶため、スキルを呼んだあとのセッションでだけ動く。
+- 図がまだ無ければ、何もしない
+- 問題があれば(図のデータを読めない場合を含む)、終了コード2で止め、問題の一覧をClaudeに渡して直させる
+- 止めたあとも問題が残っていれば(stop_hook_active)、もう止めずに、利用者に警告を見せて終える
+
+--checkの終了コード: 0 問題なし / 1 問題あり(一覧を出す) / 2 図のデータを読めない
 """
 from __future__ import annotations
 
 import base64
 import html
+import json
 import re
 import sys
 import zlib
@@ -159,24 +167,65 @@ def find_elements_without_lines(boxes: dict[str, Box], lines: list[Line]) -> lis
 
 # ---------------------------------------------------------------- 実行する
 
-def main(args: list[str]) -> int:
-    path = Path(args[0]) if args else DEFAULT_DIAGRAM
+def report(path: Path) -> tuple[int, str]:
+    """図を確かめ、--checkの終了コードと、利用者に見せる文を返す"""
     try:
         boxes, lines = read_boxes_and_lines(load_graph_model(path))
     except (OSError, ET.ParseError, zlib.error, ValueError) as error:
-        print(f"{path}: 図のデータを読めません({error})", file=sys.stderr)
-        return 2
+        return 2, f"{path}: 図のデータを読めません({error})"
 
     problems = find_lines_with_loose_ends(boxes, lines) + find_elements_without_lines(boxes, lines)
     if problems:
-        print(f"{path}: {len(problems)}件")
-        for problem in problems:
-            print(f"  {problem}")
-        return 1
+        return 1, "\n".join([f"{path}: {len(problems)}件"] + [f"  {problem}" for problem in problems])
 
     element_count = sum(1 for box in boxes.values() if box.is_element)
-    print(f"{path}: 問題なし(要素{element_count}・線{len(lines)})")
-    return 0
+    return 0, f"{path}: 問題なし(要素{element_count}・線{len(lines)})"
+
+
+def run_check(args: list[str]) -> int:
+    path = Path(args[0]) if args else DEFAULT_DIAGRAM
+    code, message = report(path)
+    print(message, file=sys.stderr if code == 2 else sys.stdout)
+    return code
+
+
+# ---------------------------------------------------------------- Stopフックとして動く
+
+BLOCK = 2  # Stopフックで、Claudeを止めずに作業を続けさせる終了コード
+
+
+def read_hook_input() -> dict:
+    try:
+        return json.load(sys.stdin)
+    except json.JSONDecodeError:
+        return {}
+
+
+def run_stop_hook() -> int:
+    hook_input = read_hook_input()
+    if not DEFAULT_DIAGRAM.exists():
+        return 0
+    code, problems = report(DEFAULT_DIAGRAM)
+    if code == 0:
+        return 0
+
+    if hook_input.get("stop_hook_active"):
+        warning = f"C4モデル レベル2の図に、直しきれていない問題が残っています。\n{problems}"
+        print(json.dumps({"systemMessage": warning}, ensure_ascii=False))
+        return 0
+    print(f"C4モデル レベル2の図に問題があります。直してから終えてください。\n{problems}",
+          file=sys.stderr)
+    return BLOCK
+
+
+def main(args: list[str]) -> int:
+    if not args:
+        return run_stop_hook()
+    if args[0] == "--check" and len(args) <= 2:
+        return run_check(args[1:])
+    print("使い方: python3 .claude/skills/d3-c4-level2-container/find-unconnected-lines-and-boxes.py"
+          " [--check [図のパス]]", file=sys.stderr)
+    return 2
 
 
 if __name__ == "__main__":

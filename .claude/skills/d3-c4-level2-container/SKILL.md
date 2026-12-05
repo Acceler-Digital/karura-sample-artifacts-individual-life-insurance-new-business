@@ -5,7 +5,7 @@ hooks:
   Stop:
     - hooks:
         - type: command
-          command: 'python3 "${CLAUDE_PROJECT_DIR:-.}/.claude/skills/d3-c4-level2-container/stop-hook.py"'
+          command: 'python3 "${CLAUDE_PROJECT_DIR:-.}/.claude/skills/d3-c4-level2-container/find-unconnected-lines-and-boxes.py"'
 ---
 
 # D3: C4モデル レベル2(コンテナ)
