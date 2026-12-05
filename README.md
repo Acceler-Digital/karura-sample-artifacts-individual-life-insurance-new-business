@@ -64,6 +64,32 @@ pnpm check:markers
 
 実体は [scripts/check-markers.sh](scripts/check-markers.sh) です。マーカー記法そのものについては [CLAUDE.md](CLAUDE.md) §1〜§3を参照してください。
 
+### 成果物一覧を生成する
+
+成果物フロー図と各スキルの定義から、全成果物の一覧をCSVで生成できます。成果物ごとに、フェーズ・成果物略号・出力パス・対応するスキル名・上流成果物を1行にまとめます。
+
+```bash
+python3 scripts/generate-artifact-list.py
+```
+
+既定の出力先は`docs/D0.project-management/artifact-list.csv`です。引数でパスを渡すと、別の場所に出力します。各列の情報源は次のとおりです。
+
+| 列 | 情報源 |
+| --- | --- |
+| フェーズ・成果物名・上流成果物 | [成果物フロー図](docs/D0.project-management/artifact-flow.drawio.svg) |
+| スキル名 | 各スキルの`SKILL.md`のフロントマター`artifacts-ja`(フロー図の成果物名と同じ名前を書く) |
+| 出力パス | 各スキルの`SKILL.md`の「outputする成果物」(または「アウトプットする成果物」)の表 |
+| 成果物略号 | [CLAUDE.md](CLAUDE.md) §8の成果物略号の表 |
+
+フロー図にない成果物のスキルは、同じフェーズの末尾に上流成果物を空欄にして出力します。`artifacts-ja`の記載漏れや、フロー図と名前が合わない成果物があると、実行時に警告を表示します。フロー図の読み取りルールの詳細は、スクリプト冒頭のコメントを参照してください。
+
+#### CSV出力の文字コード
+
+付属スクリプトが出力するCSVは、すべて**BOM付きUTF-8**です。Excelで開く想定のため、BOMを付けて文字化けを防いでいます。
+
+> [!WARNING]
+> プログラムからCSVを読み込む場合は、先頭のBOMに注意してください。たとえばPythonで`encoding="utf-8"`を指定して読み込むと、1列目の見出しの先頭にBOM(`﻿`)が残り、見出し名での列の参照に失敗するなどの不具合が起きることがあります。Pythonでは`encoding="utf-8-sig"`を指定して読み込んでください。
+
 ### 表記規約とリンク切れを検査する
 
 リポジトリ内のMarkdownすべてについて、表記規約(和欧間スペース・HTMLコメント・強調記法・表の列数・コードブロックの閉じ忘れ 等)とリンク切れ(リンク先のファイルや見出しが無い)を検査します。ファイルは書き換えず、問題があればexit 1で終わります。Docusaurusを使わないため、ドキュメントサイトを持たないリポジトリでも同じ検査ができます。
@@ -116,7 +142,8 @@ Claude Code（claude.ai経由）からFigma fileを読み取り操作できま�
 │           ├── SKILL.md           # スキル本体
 │           └── template.md        # 成果物テンプレート（章構成・書き方ヒント入り）
 ├── scripts/                       # 補助スクリプト
-│   └── check-markers.sh           # 未確定マーカー集計
+│   ├── check-markers.sh           # 未確定マーカー集計
+│   └── generate-artifact-list.py  # 成果物一覧CSVの生成
 ├── sidebars.ts                    # Docusaurus サイドバー定義
 ├── docusaurus.config.ts           # Docusaurus 設定
 ├── CLAUDE.md                      # プロジェクト共通の慣習（Claude が自動参照）
