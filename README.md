@@ -46,7 +46,7 @@ pnpm check:null-bytes-in-build
 
 | 言語・ツール | バージョン | 指定箇所 |
 |---|---|---|
-| Node.js | 26.13.1(LTS) | [.nvmrc](.nvmrc)・`package.json`の`engines` |
+| Node.js | 24.24.0(LTS) | [.nvmrc](.nvmrc)・`package.json`の`engines` |
 | pnpm | 10.34.9 | `package.json`の`packageManager` |
 | Python | 3.15.2 | [.python-version](.python-version) |
 
