@@ -116,7 +116,8 @@ sequenceDiagram
     rect rgba(66, 133, 244, 0.15)
         Note over {{cntN}},{{cntM}}: 【非同期の処理】<br/>{{呼び出した側のコンテナ名}}は、<br/>この枠の中の処理の完了を待たない
         activate {{cntM}}
-        {{cntM}}->>{{cntM}}: {{処理ID}}<br/>{{応答を返したあとに続ける処理}}
+        {{cntM}}-){{cntM}}: 【非同期】{{処理ID}}<br/>{{応答を返したあとに続ける処理}}を開始<br/>({{渡す項目の論理名}}を渡す)
+        Note over {{cntM}}: {{参照先のUC-N}}({{参照先のUC名}})を参照
         deactivate {{cntM}}
     end
 ```
