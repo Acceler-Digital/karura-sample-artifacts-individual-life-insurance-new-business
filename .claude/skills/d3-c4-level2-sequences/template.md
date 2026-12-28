@@ -103,6 +103,13 @@ sequenceDiagram
     Note over {{cntM}},{{cntP}}: 【登録するカラム】<br/>{{カラムの論理名}} = {{入れる値}}
     {{cntP}}-->>{{cntM}}: 登録件数
     deactivate {{cntP}}
+
+    rect rgba(66, 133, 244, 0.15)
+        Note over {{cntM}}: 【非同期の処理】<br/>{{処理を始めるコンテナ名}}は、<br/>この枠の中の処理の完了を待たずに、<br/>応答を返す
+        {{cntM}}-){{cntM}}: 【非同期】{{処理ID}}<br/>{{完了を待たずに進める処理}}を開始<br/>({{渡す項目の論理名}}を渡す)
+        Note over {{cntM}}: {{参照先のUC-N}}({{参照先のUC名}})を参照
+    end
+
     {{cntM}}-->>{{cntN}}: (仮名){{API名}}の応答
     Note over {{cntN}},{{cntM}}: 【レスポンスパラメータ】<br/>{{項目の論理名}} = {{決まった値}}<br/>{{項目の論理名}}
     deactivate {{cntM}}
@@ -112,14 +119,6 @@ sequenceDiagram
     deactivate {{cntN}}
     {{cntK}}-->>{{actN}}: {{画面上の表示、または結果の報告}}
     deactivate {{cntK}}
-
-    rect rgba(66, 133, 244, 0.15)
-        Note over {{cntN}},{{cntM}}: 【非同期の処理】<br/>{{呼び出した側のコンテナ名}}は、<br/>この枠の中の処理の完了を待たない
-        activate {{cntM}}
-        {{cntM}}-){{cntM}}: 【非同期】{{処理ID}}<br/>{{応答を返したあとに続ける処理}}を開始<br/>({{渡す項目の論理名}}を渡す)
-        Note over {{cntM}}: {{参照先のUC-N}}({{参照先のUC名}})を参照
-        deactivate {{cntM}}
-    end
 ```
 
 > ⚠️ **要確認**: {{推測・仮置きした前提}}
