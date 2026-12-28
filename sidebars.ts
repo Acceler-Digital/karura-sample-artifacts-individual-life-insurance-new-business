@@ -297,8 +297,8 @@ const sidebars: SidebarsConfig = {
                 },
                 {
                   type: "doc",
-                  id: "D2.system-requirements/c4-level1-sequences/DESIGN_設計書作成/UC-9_複数プランを比較・提示し確定して申込へ引き渡す",
-                  label: "UC-9: 複数プランを比較・提示し確定して申込へ引き渡す",
+                  id: "D2.system-requirements/c4-level1-sequences/DESIGN_設計書作成/UC-9_複数プランを比較・提示し確定して申込受付へ連携する",
+                  label: "UC-9: 複数プランを比較・提示し確定して申込受付へ連携する",
                 },
               ],
             },
@@ -452,8 +452,8 @@ const sidebars: SidebarsConfig = {
                 },
                 {
                   type: "doc",
-                  id: "D2.system-requirements/c4-level1-sequences/BOOK_契約成立（計上）/UC-34_確定顧客情報を既存契約管理システムへ引き渡す",
-                  label: "UC-34: 確定顧客情報を既存契約管理システムへ引き渡す",
+                  id: "D2.system-requirements/c4-level1-sequences/BOOK_契約成立（計上）/UC-34_確定顧客情報を既存契約管理システムへ連携する",
+                  label: "UC-34: 確定顧客情報を既存契約管理システムへ連携する",
                 },
               ],
             },
