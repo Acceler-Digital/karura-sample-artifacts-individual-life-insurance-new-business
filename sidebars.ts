@@ -698,6 +698,11 @@ const sidebars: SidebarsConfig = {
                   id: "D2.system-requirements/c4-level1-sequences/COMMON_横断/UC-73_例外局面で次に取るべき業務行動を提示する",
                   label: "UC-73: 例外局面で次に取るべき業務行動を提示する",
                 },
+                {
+                  type: "doc",
+                  id: "D2.system-requirements/c4-level1-sequences/COMMON_横断/UC-74_連携できなかったデータを再連携する",
+                  label: "UC-74: 連携できなかったデータを再連携する",
+                },
               ],
             },
           ],
