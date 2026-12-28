@@ -11,8 +11,8 @@ sequenceDiagram
     actor {{actN}} as {{人の名称}}<br/>{{ACT-N}}
     participant {{cntK}} as {{入口のコンテナ名}}<br/>{{CNT-K}}
     participant {{cntN}} as {{コンテナ名}}<br/>{{CNT-N}}
-    participant {{cntM}} as {{コンテナ名}}<br/>{{CNT-M}}
     participant {{cntL}}@{ "type" : "database" } as {{データストア名}}<br/>{{CNT-L}}
+    participant {{cntM}} as {{コンテナ名}}<br/>{{CNT-M}}
     participant {{cntP}}@{ "type" : "database" } as {{データストア名}}<br/>{{CNT-P}}
     participant {{extN}} as {{外部システム名}}<br/>{{EXT-N}}
 
@@ -27,7 +27,7 @@ sequenceDiagram
 
     break 形式が合わない項目がある
         {{cntN}}-->>{{cntK}}: (仮名){{API名}}の応答
-        Note over {{cntK}},{{cntN}}: 【レスポンスパラメータ】<br/>{{項目の論理名と値}}
+        Note over {{cntK}},{{cntN}}: 【レスポンスパラメータ】<br/>{{項目の論理名}} = {{決まった値}}<br/>{{項目の論理名}}
         {{cntK}}-->>{{actN}}: {{画面上の表示、または結果の報告}}
     end
 
@@ -40,13 +40,13 @@ sequenceDiagram
 
     break {{処理の前提になる外部システムの操作に失敗する}}
         {{cntN}}-->>{{cntK}}: (仮名){{API名}}の応答
-        Note over {{cntK}},{{cntN}}: 【レスポンスパラメータ】<br/>{{項目の論理名と値}}
+        Note over {{cntK}},{{cntN}}: 【レスポンスパラメータ】<br/>{{項目の論理名}} = {{決まった値}}<br/>{{項目の論理名}}
         {{cntK}}-->>{{actN}}: {{画面上の表示、または結果の報告}}
     end
 
     {{cntN}}->>{{cntL}}: {{処理ID}}<br/>(仮名){{テーブル名}}に登録
     activate {{cntL}}
-    Note over {{cntN}},{{cntL}}: 【登録するカラム】<br/>{{カラムの論理名と値}}<br/>{{カラムの論理名と値}}
+    Note over {{cntN}},{{cntL}}: 【登録するカラム】<br/>{{カラムの論理名}} = {{入れる値}}<br/>{{カラムの論理名}} = {{入れる値}}
     {{cntL}}-->>{{cntN}}: 登録件数
     deactivate {{cntL}}
 
@@ -65,7 +65,7 @@ sequenceDiagram
             break {{正常系から外れる条件}}(次の{{対象}}へ)
                 {{cntN}}->>{{cntL}}: {{処理ID}}<br/>(仮名){{テーブル名}}を、{{絞り込みの条件}}で絞り込んで更新
                 activate {{cntL}}
-                Note over {{cntN}},{{cntL}}: 【更新するカラム】<br/>{{カラムの論理名と値}}
+                Note over {{cntN}},{{cntL}}: 【更新するカラム】<br/>{{カラムの論理名}} = {{入れる値}}<br/>{{条件}}のときは、{{カラムの論理名}} = {{入れる値}}
                 {{cntL}}-->>{{cntN}}: 更新件数
                 deactivate {{cntL}}
             end
@@ -78,15 +78,15 @@ sequenceDiagram
     option {{一連の操作に共通する失敗}}
         {{cntN}}->>{{cntL}}: {{処理ID}}<br/>(仮名){{テーブル名}}を、{{絞り込みの条件}}で絞り込んで更新
         activate {{cntL}}
-        Note over {{cntN}},{{cntL}}: 【更新するカラム】<br/>{{状態のカラム}}「中断」
+        Note over {{cntN}},{{cntL}}: 【更新するカラム】<br/>{{状態のカラム}} = 中断
         {{cntL}}-->>{{cntN}}: 更新件数
         deactivate {{cntL}}
         {{cntN}}-->>{{cntK}}: (仮名){{API名}}の応答
-        Note over {{cntK}},{{cntN}}: 【レスポンスパラメータ】<br/>{{項目の論理名と値}}
+        Note over {{cntK}},{{cntN}}: 【レスポンスパラメータ】<br/>{{項目の論理名}} = {{決まった値}}<br/>{{項目の論理名}}
         {{cntK}}-->>{{actN}}: {{画面上の表示、または結果の報告}}
     end
 
-    {{cntN}}-){{cntM}}: {{処理ID}}<br/>(仮名){{API名}}
+    {{cntN}}-){{cntM}}: 【非同期】{{処理ID}}<br/>(仮名){{API名}}
     activate {{cntM}}
     Note over {{cntN}},{{cntM}}: 【リクエストパラメータ】<br/>{{項目の論理名}}
 
@@ -95,27 +95,30 @@ sequenceDiagram
 
     break 形式が合わない項目がある({{次に行う処理}}へ)
         {{cntM}}-->>{{cntN}}: (仮名){{API名}}の応答
-        Note over {{cntN}},{{cntM}}: 【レスポンスパラメータ】<br/>{{項目の論理名と値}}
+        Note over {{cntN}},{{cntM}}: 【レスポンスパラメータ】<br/>{{項目の論理名}} = {{決まった値}}<br/>{{項目の論理名}}
     end
 
     {{cntM}}->>{{cntP}}: {{処理ID}}<br/>(仮名){{テーブル名}}に登録
     activate {{cntP}}
-    Note over {{cntM}},{{cntP}}: 【登録するカラム】<br/>{{カラムの論理名と値}}
+    Note over {{cntM}},{{cntP}}: 【登録するカラム】<br/>{{カラムの論理名}} = {{入れる値}}
     {{cntP}}-->>{{cntM}}: 登録件数
     deactivate {{cntP}}
     {{cntM}}-->>{{cntN}}: (仮名){{API名}}の応答
-    Note over {{cntN}},{{cntM}}: 【レスポンスパラメータ】<br/>{{項目の論理名と値}}
+    Note over {{cntN}},{{cntM}}: 【レスポンスパラメータ】<br/>{{項目の論理名}} = {{決まった値}}<br/>{{項目の論理名}}
     deactivate {{cntM}}
 
     {{cntN}}-->>{{cntK}}: (仮名){{API名}}の応答
-    Note over {{cntK}},{{cntN}}: 【レスポンスパラメータ】<br/>{{項目の論理名と値}}
+    Note over {{cntK}},{{cntN}}: 【レスポンスパラメータ】<br/>{{項目の論理名}} = {{決まった値}}<br/>{{項目の論理名}}
     deactivate {{cntN}}
     {{cntK}}-->>{{actN}}: {{画面上の表示、または結果の報告}}
     deactivate {{cntK}}
 
-    activate {{cntM}}
-    {{cntM}}->>{{cntM}}: {{処理ID}}<br/>{{応答を返したあとに続ける処理}}
-    deactivate {{cntM}}
+    rect rgba(66, 133, 244, 0.15)
+        Note over {{cntN}},{{cntM}}: 【非同期の処理】<br/>{{呼び出した側のコンテナ名}}は、<br/>この枠の中の処理の完了を待たない
+        activate {{cntM}}
+        {{cntM}}->>{{cntM}}: {{処理ID}}<br/>{{応答を返したあとに続ける処理}}
+        deactivate {{cntM}}
+    end
 ```
 
 > ⚠️ **要確認**: {{推測・仮置きした前提}}
