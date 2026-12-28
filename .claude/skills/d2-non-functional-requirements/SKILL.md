@@ -27,8 +27,8 @@ artifacts-ja:
 | `docs/D2.system-requirements/non-functional-requirements/B.性能・拡張性.md` | B. 性能・拡張性(B.1業務処理量 / B.2性能目標値 / B.3リソース拡張性 / B.4性能品質保証) |
 | `docs/D2.system-requirements/non-functional-requirements/C.運用・保守性.md` | C. 運用・保守性(C.1通常運用 / C.2保守運用 / C.3障害復旧運用 / C.4運用環境 / C.5サポート体制 / C.6その他の運用管理方針) |
 | `docs/D2.system-requirements/non-functional-requirements/D.移行性.md` | D. 移行性(D.1移行時期 / D.2移行方式 / D.3移行対象(機器) / D.4移行対象(データ) / D.5移行作業) |
-| `docs/D2.system-requirements/non-functional-requirements/E.セキュリティ.md` | E. セキュリティ(E.1前提条件・制約条件 〜 E.11セキュリティインシデント対応/復旧) |
-| `docs/D2.system-requirements/non-functional-requirements/F.システム環境・エコロジー.md` | F. システム環境・エコロジー(F.1システム制約/前提条件 〜 F.5環境マネージメント) |
+| `docs/D2.system-requirements/non-functional-requirements/E.セキュリティ.md` | E. セキュリティ(E.1前提条件・制約条件 / E.2セキュリティリスク分析 / E.3セキュリティ診断 / E.4セキュリティリスク管理 / E.5アクセス・利用制限 / E.6データの秘匿 / E.7不正追跡・監視 / E.8ネットワーク対策 / E.9マルウェア対策 / E.10 Web対策 / E.11セキュリティインシデント対応/復旧) |
+| `docs/D2.system-requirements/non-functional-requirements/F.システム環境・エコロジー.md` | F. システム環境・エコロジー(F.1システム制約/前提条件 / F.2システム特性 / F.3適合規格 / F.4機材設置環境条件 / F.5環境マネージメント) |
 
 ## 使用するテンプレート
 

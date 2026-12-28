@@ -1,6 +1,3 @@
-<!--
-振る舞いルールは`.claude/skills/d0-create-artifact-skill/SKILL.md`、汎用規約はリポジトリ直下の`CLAUDE.md`を参照
--->
 ---
 name: {{スキル名}}
 description: {{成果物名}}の新規作成・更新を支援する。{{何を表すD<N> 成果物かを1文で}}。{{直近の上流成果物名}}の整備後に呼び出す。

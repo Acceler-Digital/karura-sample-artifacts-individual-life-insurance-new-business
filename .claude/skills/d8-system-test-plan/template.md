@@ -1,7 +1,3 @@
-<!--
-振る舞いルールは `.claude/skills/d8-system-test-plan/SKILL.md`、汎用規約はリポジトリ直下の `CLAUDE.md` を参照
--->
-
 # システムテスト計画書({{プロジェクト名}})
 
 ## 1. はじめに
