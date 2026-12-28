@@ -1,7 +1,3 @@
-<!--
-振る舞いルールは`.claude/skills/d3-c4-level2-sequences/SKILL.md`、汎用規約はリポジトリ直下の`CLAUDE.md`を参照
--->
-
 # {{UC-N}}: {{UC名}}
 ## 事前条件・事後条件
 - **事前条件**: {{開始時点の業務状態}}
