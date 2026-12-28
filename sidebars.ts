@@ -297,8 +297,8 @@ const sidebars: SidebarsConfig = {
                 },
                 {
                   type: "doc",
-                  id: "D2.system-requirements/c4-level1-sequences/DESIGN_設計書作成/UC-9_複数プランを比較・提示し確定して申込へ引き渡す",
-                  label: "UC-9: 複数プランを比較・提示し確定して申込へ引き渡す",
+                  id: "D2.system-requirements/c4-level1-sequences/DESIGN_設計書作成/UC-9_複数プランを比較・提示し確定して申込受付へ連携する",
+                  label: "UC-9: 複数プランを比較・提示し確定して申込受付へ連携する",
                 },
               ],
             },
@@ -452,8 +452,8 @@ const sidebars: SidebarsConfig = {
                 },
                 {
                   type: "doc",
-                  id: "D2.system-requirements/c4-level1-sequences/BOOK_契約成立（計上）/UC-34_確定顧客情報を既存契約管理システムへ引き渡す",
-                  label: "UC-34: 確定顧客情報を既存契約管理システムへ引き渡す",
+                  id: "D2.system-requirements/c4-level1-sequences/BOOK_契約成立（計上）/UC-34_確定顧客情報を既存契約管理システムへ連携する",
+                  label: "UC-34: 確定顧客情報を既存契約管理システムへ連携する",
                 },
               ],
             },
@@ -698,6 +698,11 @@ const sidebars: SidebarsConfig = {
                   id: "D2.system-requirements/c4-level1-sequences/COMMON_横断/UC-73_例外局面で次に取るべき業務行動を提示する",
                   label: "UC-73: 例外局面で次に取るべき業務行動を提示する",
                 },
+                {
+                  type: "doc",
+                  id: "D2.system-requirements/c4-level1-sequences/COMMON_横断/UC-74_連携できなかったデータを再連携する",
+                  label: "UC-74: 連携できなかったデータを再連携する",
+                },
               ],
             },
           ],
@@ -717,6 +722,17 @@ const sidebars: SidebarsConfig = {
           type: "doc",
           id: "D3.system-design/c4-level2-container",
           label: "C4モデル レベル2: コンテナ",
+        },
+        {
+          type: "category",
+          label: "C4モデル レベル2: シーケンス",
+          items: [
+            {
+              type: "doc",
+              id: "D3.system-design/c4-level2-sequences/UC-12_本人確認・反社・電子署名の確認結果を待ち合わせ申込を確定する",
+              label: "UC-12: 本人確認・反社・電子署名の確認結果を待ち合わせ申込を確定する",
+            },
+          ],
         },
       ],
     },
