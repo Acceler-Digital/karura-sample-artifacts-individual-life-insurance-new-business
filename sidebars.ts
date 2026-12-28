@@ -718,6 +718,17 @@ const sidebars: SidebarsConfig = {
           id: "D3.system-design/c4-level2-container",
           label: "C4モデル レベル2: コンテナ",
         },
+        {
+          type: "category",
+          label: "C4モデル レベル2: シーケンス",
+          items: [
+            {
+              type: "doc",
+              id: "D3.system-design/c4-level2-sequences/UC-12_本人確認・反社・電子署名の確認結果を待ち合わせ申込を確定する",
+              label: "UC-12: 本人確認・反社・電子署名の確認結果を待ち合わせ申込を確定する",
+            },
+          ],
+        },
       ],
     },
   ],
