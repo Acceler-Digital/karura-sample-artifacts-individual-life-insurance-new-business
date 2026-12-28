@@ -1,7 +1,3 @@
-<!--
-振る舞いルールは`.claude/skills/d3-er-diagram/SKILL.md`、汎用規約はリポジトリ直下の`CLAUDE.md`を参照
--->
-
 # ER図
 
 ## {{データストア名}}

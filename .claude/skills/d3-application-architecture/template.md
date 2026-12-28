@@ -1,7 +1,3 @@
-<!--
-振る舞いルールは`.claude/skills/d3-application-architecture/SKILL.md`、汎用規約はリポジトリ直下の`CLAUDE.md`を参照
--->
-
 # アプリケーションアーキテクチャ
 
 ## 環境
