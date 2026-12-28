@@ -6,27 +6,27 @@
 ## 事前条件・事後条件
 - **事前条件**: {{開始時点の業務状態}}
 - **事後条件**: 
-    * {{成立したときの結果}}
-    * {{ガード節で打ち切られたときの返り方}}
+    * {{正常に終わったときの結果}}
+    * {{ガード節で処理を打ち切ったときの結果}}
 
 ## シーケンス図
 ```mermaid
 sequenceDiagram
     actor {{actN}} as {{人の名称}}<br/>{{ACT-N}}
-    participant {{cntN}} as {{業務サービス名}}<br/>{{CNT-N}}
-    participant {{cntM}} as {{業務サービス名}}<br/>{{CNT-M}}
+    participant {{cntN}} as {{コンテナ名}}<br/>{{CNT-N}}
+    participant {{cntM}} as {{コンテナ名}}<br/>{{CNT-M}}
     participant {{cntL}}@{ "type" : "database" } as {{データストア名}}<br/>{{CNT-L}}
     participant {{extN}} as {{外部システム名}}<br/>{{EXT-N}}
 
     {{actN}}->>{{cntN}}: {{処理ID}}<br/>{{画面上の操作、または指示の内容}}
     activate {{cntN}}
 
-    {{cntN}}->>{{extN}}: {{処理ID}}<br/>{{前提となる外部の操作}}
+    {{cntN}}->>{{extN}}: {{処理ID}}<br/>{{処理の前提になる外部システムの操作}}
     activate {{extN}}
     {{extN}}-->>{{cntN}}: {{操作の結果}}
     deactivate {{extN}}
 
-    break {{前提となる外部の操作に失敗する}}
+    break {{処理の前提になる外部システムの操作に失敗する}}
         {{cntN}}-->>{{actN}}: {{失敗した旨と原因}}
     end
 
@@ -37,15 +37,15 @@ sequenceDiagram
 
     critical {{外部システムへの一連の操作}}
         loop {{対象}}ごと
-            {{cntN}}->>{{extN}}: {{処理ID}}<br/>{{外部システムへ渡すもの・求めるもの}}
+            {{cntN}}->>{{extN}}: {{処理ID}}<br/>{{外部システムに渡すもの・受け取りたいもの}}
             activate {{extN}}
-            {{extN}}-->>{{cntN}}: {{受け取る結果}}
+            {{extN}}-->>{{cntN}}: {{外部システムから受け取るもの}}
             deactivate {{extN}}
 
             Note over {{cntN}}: 【決定論的な判定】{{判定に使う項目}}
             {{cntN}}->>{{cntN}}: {{処理ID}}<br/>{{ルールによる判定の内容}}
 
-            break {{外れる条件}}(次の{{対象}}へ)
+            break {{正常系から外れる条件}}(次の{{対象}}へ)
                 {{cntN}}->>{{cntL}}: {{処理ID}}<br/>{{テーブル名}}の{{更新する内容}}を更新
                 activate {{cntL}}
                 {{cntL}}-->>{{cntN}}: 更新結果
@@ -66,7 +66,7 @@ sequenceDiagram
     end
 
     {{cntN}}-){{cntM}}: {{処理ID}}<br/>{{引き渡す内容}}
-    {{cntN}}-->>{{actN}}: {{成果}}
+    {{cntN}}-->>{{actN}}: {{処理の結果}}
     deactivate {{cntN}}
 
     activate {{cntM}}
@@ -78,7 +78,7 @@ sequenceDiagram
 
 ## 機能との対応
 
-図の処理IDが、機能一覧のどの機能にあたるかを示します。
+シーケンス図の処理IDが、機能一覧のどの機能に対応するかを示します。
 
 | 機能ID | 機能名 | 処理ID |
 |---|---|---|
